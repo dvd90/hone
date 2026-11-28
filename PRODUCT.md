@@ -22,7 +22,7 @@ Entry points: main window, global hotkey (Control-Option-Space) floating quick p
 Native macOS app (SwiftUI, macOS 14+, no third-party dependencies). Selected text is content, never instructions. Keys only in the Keychain; no telemetry; no new network destinations. Distributed as a Developer ID signed and notarized DMG, not the Mac App Store (sandboxing would remove subscription providers).
 
 ## Brand Commitments
-Name: Hone (formerly Prompt Forge). Visual reference made binding by the owner on 2026-11-28, replacing the Dial look of 2026-11-20: cream paper cards on a charcoal ground with one orange and a yellow for attention, thin line art, dotted rules, mono labels and a serif display number. The app is always dark.
+Name: Hone (formerly Prompt Forge). Visual reference made binding by the owner on 2026-11-28, replacing the Dial look of 2026-11-20: cream paper cards outlined in ink on a beige ground, with one orange and a yellow for attention, thin line art, dotted rules, mono labels and a serif display number. The app is always light.
 
 ## Evidence on Hand
 No testimonials, user counts or benchmarks exist; do not invent them.
@@ -30,7 +30,7 @@ No testimonials, user counts or benchmarks exist; do not invent them.
 ## Product Principles
 - Stay out of the way: the user came from another app and wants to get back to it.
 - The result is the hero: the improved prompt or rewritten text leads every screen it appears on.
-- Blocks, buttons, sliders and section headers carry the brand; navigation, pickers, text fields and Settings forms stay standard macOS.
+- Blocks, buttons, sliders and section headers carry the brand; navigation, pickers, checkboxes and text fields stay standard macOS.
 - Private by design: nothing leaves the Mac except the request to the provider the user chose.
 
 ## Accessibility & Inclusion

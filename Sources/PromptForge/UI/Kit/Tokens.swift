@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// Hone's design tokens (values and rules: DESIGN.md). The look is paper cards on a charcoal ground:
-/// content sits in flat cream blocks with ink text, one orange block carries the score, yellow asks
+/// Hone's design tokens (values and rules: DESIGN.md). The look is paper cards on a beige ground:
+/// content sits in flat cream blocks outlined in ink, one orange block carries the score, yellow asks
 /// for attention, and thin line art, dotted rules and mono labels do the detailing.
-/// The app is always dark; blocks read as light inside.
+/// The app is always light.
 enum Theme {
-    /// The charcoal everything sits on.
-    static let ground = rgb(0x232323)
+    /// The beige everything sits on.
+    static let ground = rgb(0xDDD3BF)
     /// Text on blocks and on the accent.
     static let ink = rgb(0x1E1E1E)
-    /// The cream of every ordinary block.
-    static let paper = rgb(0xF0E9DC)
+    /// The cream of every ordinary block, one step lighter than the ground.
+    static let paper = rgb(0xF3EDE1)
     /// Orange: the score block, the primary action and the brand marker. Text on it is ink (passes
     /// WCAG AA); white does not, so the AccentColor asset (native selection) is darker.
     static let accent = rgb(0xFF6A3D)

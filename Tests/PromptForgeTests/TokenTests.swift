@@ -13,7 +13,7 @@ final class TokenTests: XCTestCase {
 
     func testPaletteMatchesDesign() {
         XCTAssertEqual([Theme.ground, Theme.ink, Theme.paper, Theme.accent, Theme.highlight].map(hex),
-                       [0x232323, 0x1E1E1E, 0xF0E9DC, 0xFF6A3D, 0xF0C84B])
+                       [0xDDD3BF, 0x1E1E1E, 0xF3EDE1, 0xFF6A3D, 0xF0C84B])
         XCTAssertEqual(Theme.muted, Color.primary.opacity(0.85))
         XCTAssertEqual(Theme.motion, .smooth(duration: 0.22))
     }

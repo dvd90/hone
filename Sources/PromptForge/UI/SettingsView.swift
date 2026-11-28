@@ -25,22 +25,18 @@ struct ProviderSettingsView: View {
     @State private var testing = false
 
     var body: some View {
-        Form {
-            Section {
+        KitForm {
+            KitSection("Provider", footer: "Subscriptions run through the official CLI you're already logged into. No API key needed, and usage counts against your plan.") {
                 Picker("Use", selection: $state.providerSettings.kind) {
                     ForEach(ProviderKind.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.radioGroup)
-            } footer: {
-                Text("Subscriptions run through the official CLI you're already logged into. No API key needed, and usage counts against your plan.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .labelsHidden()
             }
 
-            Section(state.providerSettings.kind.shortLabel) { details }
+            KitSection(state.providerSettings.kind.shortLabel) { details }
 
-            Section {
+            KitSection("Connection") {
                 HStack {
                     Button("Test connection") {
                         Task {
@@ -58,10 +54,7 @@ struct ProviderSettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .textFieldStyle(.roundedBorder)   // visible fields: hints live in muted captions, not grey placeholders
-        .scrollContentBackground(.hidden)
-        .background(Theme.ground)
         .onChange(of: state.providerSettings.kind) { testResult = nil }
     }
 
@@ -70,30 +63,38 @@ struct ProviderSettingsView: View {
         Text(text).font(.caption).foregroundStyle(Theme.muted)
     }
 
+    /// A labelled text field row; outside a Form a text field shows no label of its own.
+    private func field(_ label: String, _ text: Binding<String>) -> some View {
+        OptionRow(label: label) { TextField(label, text: text, prompt: Text("")).frame(width: 320) }
+    }
+
     @ViewBuilder private var details: some View {
         switch state.providerSettings.kind {
         case .claudeCode:
             CLIStatusRow(name: "claude", loginHint: "Run `claude` in Terminal once and sign in with your Claude Pro/Max account.")
-            TextField("Model", text: $state.providerSettings.claudeCodeModel, prompt: Text(""))
+            field("Model", $state.providerSettings.claudeCodeModel)
             modelHint("Leave blank for the default, or enter sonnet, opus, haiku or a full model ID.")
         case .codex:
             CLIStatusRow(name: "codex", loginHint: "Run `codex login` in Terminal and sign in with ChatGPT. Note: Codex doesn't stream, so results appear all at once.")
-            TextField("Model", text: $state.providerSettings.codexModel, prompt: Text(""))
+            field("Model", $state.providerSettings.codexModel)
             modelHint("Leave blank for Codex's default model.")
         case .geminiCLI:
             CLIStatusRow(name: "gemini", loginHint: "Run `gemini` in Terminal once and choose “Login with Google”.")
-            TextField("Model", text: $state.providerSettings.geminiModel, prompt: Text(""))
+            field("Model", $state.providerSettings.geminiModel)
             modelHint("Leave blank for Gemini CLI's default model.")
         case .anthropic:
-            SecureField("API key", text: $anthropicKey)
+            OptionRow(label: "API key") { SecureField("API key", text: $anthropicKey).frame(width: 320) }
                 .onChange(of: anthropicKey) { Keychain.save(anthropicKey, for: .anthropic) }
-            Picker("Model", selection: $state.providerSettings.anthropicModel) {
-                ForEach(ModelPreset.all) { Text($0.label).tag($0.id) }
-                if !ModelPreset.all.contains(where: { $0.id == state.providerSettings.anthropicModel }) {
-                    Text(state.providerSettings.anthropicModel).tag(state.providerSettings.anthropicModel)
+            OptionRow(label: "Model") {
+                Picker("Model", selection: $state.providerSettings.anthropicModel) {
+                    ForEach(ModelPreset.all) { Text($0.label).tag($0.id) }
+                    if !ModelPreset.all.contains(where: { $0.id == state.providerSettings.anthropicModel }) {
+                        Text(state.providerSettings.anthropicModel).tag(state.providerSettings.anthropicModel)
+                    }
                 }
+                .labelsHidden().fixedSize()
             }
-            TextField("Custom model ID", text: $state.providerSettings.anthropicModel)
+            field("Custom model ID", $state.providerSettings.anthropicModel)
             Link("Get a key at console.anthropic.com", destination: URL(string: "https://console.anthropic.com/settings/keys")!)
                 .font(.caption)
         case .openAICompatible:
@@ -102,10 +103,12 @@ struct ProviderSettingsView: View {
                     Button(p.name) { state.providerSettings.openAIBaseURL = p.url }.controlSize(.small)
                 }
             }
-            TextField("Base URL", text: $state.providerSettings.openAIBaseURL)
-            SecureField("API key (blank for local servers)", text: $openAIKey)
-                .onChange(of: openAIKey) { Keychain.save(openAIKey, for: .openAI) }
-            TextField("Model ID", text: $state.providerSettings.openAIModel, prompt: Text(""))
+            field("Base URL", $state.providerSettings.openAIBaseURL)
+            OptionRow(label: "API key (blank for local servers)") {
+                SecureField("API key", text: $openAIKey).frame(width: 320)
+            }
+            .onChange(of: openAIKey) { Keychain.save(openAIKey, for: .openAI) }
+            field("Model ID", $state.providerSettings.openAIModel)
             modelHint("Required: the model name your provider lists.")
         }
     }
@@ -124,10 +127,10 @@ struct CLIStatusRow: View {
                     ProgressView().controlSize(.small)
                     Text("Looking for `\(name)`…")
                 } else if let path {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Image(systemName: "checkmark.circle.fill")
                     Text(path).font(.caption.monospaced()).textSelection(.enabled)
                 } else {
-                    Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                    Image(systemName: "xmark.octagon.fill")
                     Text("`\(name)` was not found on your PATH")
                 }
             }
@@ -149,11 +152,11 @@ struct ActionsSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            List {
-                Section("Built-in") {
+            KitForm {
+                KitSection("Built-in") {
                     ForEach(AIAction.builtIns) { a in row(a) }
                 }
-                Section("Custom") {
+                KitSection("Custom") {
                     if state.customActions.isEmpty {
                         Text("Add your own actions: any instruction you want to apply to selected text.")
                             .font(.caption).foregroundStyle(Theme.muted)
@@ -169,7 +172,6 @@ struct ActionsSettingsView: View {
             }
             .padding(12)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.ground)
         .sheet(item: $editing) { a in
             ActionEditor(action: a) { updated in
@@ -208,7 +210,7 @@ struct ActionEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Custom action").font(.headline)
+            SectionHeader("Custom action")
             TextField("Name", text: $action.name).textFieldStyle(.roundedBorder)
             HStack(spacing: 6) {
                 ForEach(icons, id: \.self) { i in
@@ -238,6 +240,7 @@ struct ActionEditor: View {
         }
         .padding(20)
         .frame(width: 520)
+        .background(Theme.ground)
     }
 }
 
@@ -250,8 +253,8 @@ struct ContextSettingsView: View {
     @State private var choosingVault = false
 
     var body: some View {
-        Form {
-            Section {
+        KitForm {
+            KitSection("Profiles") {
                 if state.contextProfiles.isEmpty {
                     Text("A profile is reusable context for Improve Prompt: who you are, a project's stack, audience and conventions. Add one so prompts come out specific instead of generic.")
                         .font(.callout).foregroundStyle(Theme.muted)
@@ -268,51 +271,40 @@ struct ContextSettingsView: View {
                     }
                 }
                 Button { editing = state.addProfile() } label: { Label("Add profile", systemImage: "plus") }
-            } header: {
-                Text("Profiles")
             }
 
-            Section {
-                Picker("Used by default", selection: $state.contextProfileID) {
-                    Text("No profile").tag(UUID?.none)
-                    ForEach(state.contextProfiles) { Text($0.name).tag(Optional($0.id)) }
+            KitSection("Defaults", footer: "The profile applies in the main window and the quick panel; you can switch it per run. With the hotkey, Hone also adds the app and window title you were in (for example “Xcode — AppState.swift”), shown as a chip you can remove before running. Profiles, notes, file contents and window titles go only to the provider you selected.") {
+                OptionRow(label: "Used by default") {
+                    Picker("Used by default", selection: $state.contextProfileID) {
+                        Text("No profile").tag(UUID?.none)
+                        ForEach(state.contextProfiles) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    .labelsHidden().fixedSize()
+                    .disabled(state.contextProfiles.isEmpty)
                 }
-                .disabled(state.contextProfiles.isEmpty)
                 Toggle("Include the app and window you came from", isOn: $state.includeSourceApp)
-            } footer: {
-                Text("The profile applies in the main window and the quick panel; you can switch it per run. With the hotkey, Hone also adds the app and window title you were in (for example “Xcode — AppState.swift”), shown as a chip you can remove before running. Profiles, notes, file contents and window titles go only to the provider you selected.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Section {
-                Picker("Vault", selection: $state.obsidianVault) {
-                    Text("Off").tag("")
-                    ForEach(vaults, id: \.self) { Text(URL(fileURLWithPath: $0).lastPathComponent).tag($0) }
+            KitSection("Obsidian", footer: "Improve Prompt adds notes from this vault when they help: notes you link with [[Note]] in a profile, your notes or the draft; the note open in Obsidian when you use the hotkey (needs the window title above); and up to 3 notes that match the draft. Each appears as a chip you can remove before running. Files in Obsidian's Excluded files setting are never sent. History keeps which notes a run used, not their text.") {
+                OptionRow(label: "Vault") {
+                    Picker("Vault", selection: $state.obsidianVault) {
+                        Text("Off").tag("")
+                        ForEach(vaults, id: \.self) { Text(URL(fileURLWithPath: $0).lastPathComponent).tag($0) }
+                    }
+                    .labelsHidden().fixedSize()
+                    Button("Choose vault folder…") { choosingVault = true }.controlSize(.small)
                 }
-                Button("Choose vault folder…") { choosingVault = true }
                 if !state.obsidianVault.isEmpty {
-                    LabeledContent("Matching notes") {
+                    OptionRow(label: "Matching notes") {
                         HStack(spacing: Theme.Space.tight) {
                             Text("More").font(.caption)
-                            KitSlider(value: $state.obsidianMinScore, range: 0.5...2)
+                            KitSlider(value: $state.obsidianMinScore, range: 0.5...2).frame(width: 220)
                             Text("Fewer").font(.caption)
                         }
                     }
                 }
-            } header: {
-                Text("Obsidian")
-            } footer: {
-                Text("Improve Prompt adds notes from this vault when they help: notes you link with [[Note]] in a profile, your notes or the draft; the note open in Obsidian when you use the hotkey (needs the window title above); and up to 3 notes that match the draft. Each appears as a chip you can remove before running. Files in Obsidian's Excluded files setting are never sent. History keeps which notes a run used, not their text.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Theme.ground)
         .onAppear { vaults = Obsidian.choices(current: state.obsidianVault) }
         .onChange(of: state.obsidianVault) { vaults = Obsidian.choices(current: state.obsidianVault) }
         .fileImporter(isPresented: $choosingVault, allowedContentTypes: [.folder]) { result in
@@ -337,7 +329,7 @@ struct ProfileEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Context profile").font(.headline)
+            SectionHeader("Context profile")
             TextField("Name", text: $profile.name).textFieldStyle(.roundedBorder)
             Text("What should Improve Prompt know?").font(.subheadline)
             TextEditor(text: $profile.text)
@@ -359,6 +351,7 @@ struct ProfileEditor: View {
         }
         .padding(20)
         .frame(width: 520)
+        .background(Theme.ground)
     }
 }
 
@@ -370,22 +363,19 @@ struct ShortcutSettingsView: View {
     private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        Form {
-            Section {
-                Picker("Quick actions hotkey", selection: $state.hotKey) {
-                    ForEach(HotKeyPreset.allCases) { Text($0.label).tag($0) }
+        KitForm {
+            KitSection("Hotkey", footer: "Select text in any app, press the hotkey, pick an action, then Replace (⏎) or Copy.") {
+                OptionRow(label: "Quick actions hotkey") {
+                    Picker("Quick actions hotkey", selection: $state.hotKey) {
+                        ForEach(HotKeyPreset.allCases) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden().fixedSize()
                 }
-            } footer: {
-                Text("Select text in any app, press the hotkey, pick an action, then Replace (⏎) or Copy.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Section("Accessibility permission") {
+            KitSection("Accessibility permission") {
                 HStack {
                     Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .foregroundStyle(trusted ? .green : .orange)
                     Text(trusted ? "Granted: Hone can read your selection and paste results back."
                                  : "Needed to read the selected text and to paste results back (Replace). Without it, the hotkey uses your clipboard instead.")
                         .fixedSize(horizontal: false, vertical: true)
@@ -398,14 +388,11 @@ struct ShortcutSettingsView: View {
                 }
             }
 
-            Section("Also available") {
+            KitSection("Also available") {
                 Text("Right-click selected text → Services → **Hone: Improve Prompt** or **Hone: Quick Actions**. You can give these their own shortcut in System Settings → Keyboard → Keyboard Shortcuts → Services.")
                     .font(.caption).foregroundStyle(Theme.muted)
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Theme.ground)
         .onReceive(timer) { _ in trusted = SelectionBridge.isTrusted }
     }
 }

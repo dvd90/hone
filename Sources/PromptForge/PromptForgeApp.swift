@@ -8,8 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the write then just fails and the CLI's own error is reported.
         signal(SIGPIPE, SIG_IGN)
         NSApp.setActivationPolicy(.regular)
-        // Colour blocks on black: the app is always dark, whatever the system appearance (DESIGN.md).
-        NSApp.appearance = NSAppearance(named: .darkAqua)
+        // Paper cards on beige: the app is always light, whatever the system appearance (DESIGN.md).
+        NSApp.appearance = NSAppearance(named: .aqua)
         AppState.shared.startSystemIntegration()
         NSApp.activate(ignoringOtherApps: true)
     }

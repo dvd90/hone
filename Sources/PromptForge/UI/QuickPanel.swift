@@ -215,15 +215,16 @@ struct QuickPanelView: View {
             .padding(.leading, 18)
             .frame(height: 20)
 
-            Text(c.sourceText.isEmpty ? "No text found. Select text in any app (or copy it), then press the hotkey." : c.sourceText)
-                .lineLimit(c.phase == .choosing ? 4 : 2)
-                .font(.callout)
-                .foregroundStyle(Theme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Theme.Space.base)
-                .block()
-
-            DottedRule().padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                SectionHeader("Selected text")
+                Text(c.sourceText.isEmpty ? "No text found. Select text in any app (or copy it), then press the hotkey." : c.sourceText)
+                    .lineLimit(c.phase == .choosing ? 4 : 2)
+                    .font(.callout)
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(Theme.Space.base)
+            .block()
 
             switch c.phase {
             case .choosing:
@@ -242,7 +243,8 @@ struct QuickPanelView: View {
     }
 
     private var chooser: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Space.tight) {
+            SectionHeader("Actions")
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(state.actions.enumerated()), id: \.element.id) { i, a in
                     Button { c.run(a) } label: {
@@ -250,9 +252,9 @@ struct QuickPanelView: View {
                             Image(systemName: a.icon).frame(width: 16)
                             Text(a.name).lineLimit(1)
                             Spacer(minLength: 0)
-                            if i < 9 { Text("\(i + 1)").font(.caption.monospaced()).foregroundStyle(Theme.muted) }
+                            if i < 9 { Text("00\(i + 1)").font(Theme.Typo.label).foregroundStyle(Theme.muted) }
                         }
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 2)
                         .contentShape(Rectangle())
                     }
                     .modifier(NumberShortcut(index: i))
@@ -261,7 +263,7 @@ struct QuickPanelView: View {
             }
             if !state.contextProfiles.isEmpty || !c.source.isEmpty || !c.vaultNotes.isEmpty { promptContextRow }
             Text("Press 1–9 or click · Esc to close")
-                .font(.caption2).foregroundStyle(Theme.muted)
+                .font(Theme.Typo.label).foregroundStyle(Theme.muted)
         }
         .onChange(of: state.contextProfileID) { c.findVaultNotes() }   // the new profile may [[link]] other notes
     }
@@ -303,11 +305,6 @@ struct QuickPanelView: View {
 
     private var resultView: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                if let a = c.action { Label(a.name, systemImage: a.icon).font(.subheadline.weight(.semibold)) }
-                if c.phase == .running && c.action?.kind != .promptEngineer { ProgressView().controlSize(.small) }
-                Spacer()
-            }
             if c.action?.kind == .promptEngineer {
                 let r = ForgeResult.parse(c.raw)
                 ScoreMeter(before: r.scoreBefore, after: r.scoreAfter, isRunning: c.phase == .running, compact: true)
@@ -323,14 +320,20 @@ struct QuickPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .block(Theme.highlight)
             } else {
-                ScrollView {
-                    Text(c.output.isEmpty ? "…" : c.output)
-                        .font(c.action?.kind == .promptEngineer ? .system(.callout, design: .monospaced) : .body)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Theme.Space.base)
+                VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                    HStack(spacing: Theme.Space.tight) {
+                        SectionHeader(c.action?.name ?? "Result")
+                        if c.phase == .running && c.action?.kind != .promptEngineer { ProgressView().controlSize(.small) }
+                    }
+                    ScrollView {
+                        Text(c.output.isEmpty ? "…" : c.output)
+                            .font(c.action?.kind == .promptEngineer ? .system(.callout, design: .monospaced) : .body)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 120, maxHeight: 320)
                 }
-                .frame(minHeight: 120, maxHeight: 320)
+                .padding(Theme.Space.base)
                 .block()
                 if c.action?.kind == .promptEngineer, c.phase == .done,
                    case let assumed = ForgeResult.parse(c.raw).assumptions, !assumed.isEmpty {

@@ -1,12 +1,12 @@
 import SwiftUI
 
 extension View {
-    /// A block: the flat card a group of content sits in, cream unless it is the score or needs
-    /// attention. Everything inside renders as light mode (ink on colour), whatever the ground around
-    /// it. Callers add their own padding.
+    /// A block: the flat, ink-outlined card a group of content sits in, cream unless it is the score
+    /// or needs attention. Callers add their own padding.
     func block(_ fill: Color = Theme.paper) -> some View {
-        background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.block, style: .continuous))
-            .environment(\.colorScheme, .light)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.block, style: .continuous)
+        return background(fill, in: shape)
+            .overlay(shape.strokeBorder(Color.primary).allowsHitTesting(false))
             .transition(.offset(y: 10).combined(with: .opacity))
     }
 
@@ -51,7 +51,6 @@ struct KitButtonStyle: ButtonStyle {
         let configuration: Configuration
         let kind: Kind
         @Environment(\.isEnabled) private var isEnabled
-        @Environment(\.colorScheme) private var scheme
         @Environment(\.controlSize) private var size
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var hovering = false
@@ -64,8 +63,7 @@ struct KitButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .padding(.horizontal, size == .small ? 8 : size == .large ? 16 : 12)
                 .padding(.vertical, size == .small ? 3 : size == .large ? 9 : 6)
-                .foregroundStyle(kind == .prominent ? Theme.ink
-                                 : kind == .on ? (scheme == .dark ? Theme.ink : Theme.paper) : Color.primary)
+                .foregroundStyle(kind == .prominent ? Theme.ink : kind == .on ? Theme.paper : Color.primary)
                 .background {
                     // Always the same two layers, so a change of kind or hover animates as colour.
                     shape.fill(kind == .prominent ? Theme.accent : Color.primary.opacity(kind == .on ? 1 : lit ? 0.12 : 0))
@@ -187,6 +185,46 @@ struct SectionHeader: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A settings page: sections stacked on the ground, scrolling.
+struct KitForm<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.base) { content }.padding(Theme.Space.pane)
+        }
+        .background(Theme.ground)
+    }
+}
+
+/// One group of settings: a section header over its rows in a block, with an optional footnote
+/// under a dotted rule.
+struct KitSection<Content: View>: View {
+    let title: String
+    var footer: String?
+    @ViewBuilder let content: Content
+
+    init(_ title: String, footer: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.footer = footer
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.base) {
+            SectionHeader(title)
+            content
+            if let footer {
+                DottedRule()
+                Text(footer).font(.caption).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Theme.Space.pane)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .block()
     }
 }
 
@@ -359,7 +397,7 @@ struct KitCatalog_Previews: PreviewProvider {
         .padding(Theme.Space.pane)
         .frame(width: 420)
         .background(Theme.ground)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 }
 #endif
