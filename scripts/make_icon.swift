@@ -23,10 +23,11 @@ func render(_ px: Int) -> Data {
     let inset = s * 0.1
     let rect = NSRect(x: inset, y: inset, width: s - inset * 2, height: s - inset * 2)
     let path = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
-    // DESIGN.md: graphite ground (field-fill-dark down to ground-dark) with the periwinkle marker (dot-dark).
-    NSGradient(colors: [hex(0x2E2E34), hex(0x1F1F23)])!.draw(in: path, angle: -90)
+    // DESIGN.md: the orange accent with the wand in ink.
+    hex(0xFF6A3D).setFill()
+    path.fill()
     let config = NSImage.SymbolConfiguration(pointSize: rect.width * 0.5, weight: .semibold)
-        .applying(.init(paletteColors: [hex(0x8997FC)]))
+        .applying(.init(paletteColors: [hex(0x1E1E1E)]))
     if let sym = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)?.withSymbolConfiguration(config) {
         let sz = sym.size
         sym.draw(in: NSRect(x: rect.midX - sz.width / 2, y: rect.midY - sz.height / 2, width: sz.width, height: sz.height))

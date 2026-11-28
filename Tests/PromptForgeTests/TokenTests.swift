@@ -12,9 +12,8 @@ final class TokenTests: XCTestCase {
     }
 
     func testPaletteMatchesDesign() {
-        XCTAssertEqual([Theme.ground, Theme.ink, Theme.paper, Theme.fieldFill, Theme.inputFill, Theme.score,
-                        Theme.note, Theme.accent].map(hex),
-                       [0x0C0C0C, 0x0C0C0C, 0xF2F2EC, 0xDCE6DC, 0xA59CC4, 0xF7EA3B, 0x8B8215, 0xFF5126])
+        XCTAssertEqual([Theme.ground, Theme.ink, Theme.paper, Theme.accent, Theme.highlight].map(hex),
+                       [0x232323, 0x1E1E1E, 0xF0E9DC, 0xFF6A3D, 0xF0C84B])
         XCTAssertEqual(Theme.muted, Color.primary.opacity(0.85))
         XCTAssertEqual(Theme.motion, .smooth(duration: 0.22))
     }
@@ -23,10 +22,11 @@ final class TokenTests: XCTestCase {
         typealias S = Theme.Space
         XCTAssertEqual([S.hair, S.tight, S.snug, S.base, S.well, S.pane, S.rule, S.paneWide],
                        [6, 8, 10, 12, 14, 16, 18, 20])
-        XCTAssertEqual(Theme.Radius.block, 22)
+        XCTAssertEqual([Theme.Radius.block, Theme.Radius.control], [8, 6])
         typealias T = Theme.Typo
-        XCTAssertEqual([T.display, T.title, T.headline, T.tag, T.body, T.bodyMono, T.callout, T.label],
-                       [.system(size: 44, weight: .medium).monospacedDigit(), .title2.weight(.medium).monospacedDigit(),
-                        .headline, .callout.weight(.medium), .body, .body.monospaced(), .callout, .caption])
+        XCTAssertEqual([T.display, T.title, T.headline, T.button, T.body, T.bodyMono, T.callout, T.label],
+                       [.system(size: 44, design: .serif).monospacedDigit(),
+                        .system(.title2, design: .serif).monospacedDigit(), .headline, .callout.weight(.medium),
+                        .body, .body.monospaced(), .callout, .caption.monospaced().weight(.medium)])
     }
 }

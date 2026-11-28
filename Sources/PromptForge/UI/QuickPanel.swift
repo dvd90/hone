@@ -221,9 +221,9 @@ struct QuickPanelView: View {
                 .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Theme.Space.base)
-                .block(Theme.inputFill)
+                .block()
 
-            Divider().padding(.vertical, 2)
+            DottedRule().padding(.vertical, 2)
 
             switch c.phase {
             case .choosing:
@@ -235,7 +235,7 @@ struct QuickPanelView: View {
         .padding([.horizontal, .bottom], 14)
         .padding(.top, 4)
         .frame(width: 560)
-        .buttonStyle(.pill)
+        .buttonStyle(.kit)
         .background(Theme.ground)
         .background(Button("") { c.close() }.keyboardShortcut(.cancelAction).opacity(0))
         .motion(c.phase)
@@ -314,14 +314,14 @@ struct QuickPanelView: View {
             }
 
             if case let .failed(msg) = c.phase {
-                // An orange block with ink text: red text fails WCAG AA.
+                // A yellow block with ink text: red text fails WCAG AA.
                 Label { Text(msg).textSelection(.enabled) } icon: {
                     Image(systemName: "exclamationmark.triangle.fill")
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(Theme.Space.base)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .block(Theme.accent)
+                .block(Theme.highlight)
             } else {
                 ScrollView {
                     Text(c.output.isEmpty ? "…" : c.output)
@@ -342,7 +342,7 @@ struct QuickPanelView: View {
                 }
             }
 
-            Divider().padding(.vertical, 2)
+            DottedRule().padding(.vertical, 2)
             HStack {
                 // The footer: quiet text actions on the left, the real choices on the right.
                 HStack(spacing: 18) {
@@ -358,11 +358,11 @@ struct QuickPanelView: View {
                 if c.canReplace {
                     copyButton
                     Button { c.replace() } label: { Label("Replace", systemImage: "arrow.uturn.left") }
-                        .buttonStyle(.pillProminent)
+                        .buttonStyle(.kitProminent)
                         .keyboardShortcut(.defaultAction)
                         .disabled(c.phase != .done)
                 } else {
-                    copyButton.buttonStyle(.pillProminent)
+                    copyButton.buttonStyle(.kitProminent)
                 }
             }
         }

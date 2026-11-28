@@ -1,11 +1,13 @@
 import SwiftUI
 
 extension View {
-    /// A colour block: the round-cornered card a group of content sits in. Everything inside renders
-    /// as light mode (ink on colour), whatever the ground around it. Callers add their own padding.
-    func block(_ fill: Color = Theme.fieldFill) -> some View {
+    /// A block: the flat card a group of content sits in, cream unless it is the score or needs
+    /// attention. Everything inside renders as light mode (ink on colour), whatever the ground around
+    /// it. Callers add their own padding.
+    func block(_ fill: Color = Theme.paper) -> some View {
         background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.block, style: .continuous))
             .environment(\.colorScheme, .light)
+            .transition(.offset(y: 10).combined(with: .opacity))
     }
 
     /// macOS draws text-field placeholders in a grey below WCAG AA and ignores styling them,
@@ -34,69 +36,157 @@ private struct MotionModifier<V: Equatable>: ViewModifier {
     }
 }
 
-/// Every button is a pill: an outline capsule, or a filled one for the primary action of its area.
-/// On the black ground the fill is the orange accent; inside a block it is ink.
-struct PillButtonStyle: ButtonStyle {
-    var prominent = false
+/// Every button is a small rounded rectangle: outlined, filled with the orange accent for the one
+/// primary action of its area, or filled solid for a toggle that is on. It tints on hover, dips on
+/// press and cross-fades between kinds; none of that moves under Reduce Motion.
+struct KitButtonStyle: ButtonStyle {
+    enum Kind { case outline, prominent, on }
+    var kind = Kind.outline
 
     func makeBody(configuration: Configuration) -> some View {
-        Pill(configuration: configuration, prominent: prominent)
+        Face(configuration: configuration, kind: kind)
     }
 
-    private struct Pill: View {
+    private struct Face: View {
         let configuration: Configuration
-        let prominent: Bool
+        let kind: Kind
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.colorScheme) private var scheme
         @Environment(\.controlSize) private var size
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var hovering = false
 
         var body: some View {
-            let onGround = scheme == .dark
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            let lit = hovering && isEnabled
             configuration.label
-                .font(Theme.Typo.tag)
+                .font(Theme.Typo.button)
                 .lineLimit(1)
-                .padding(.horizontal, size == .small ? 10 : size == .large ? 18 : 14)
+                .padding(.horizontal, size == .small ? 8 : size == .large ? 16 : 12)
                 .padding(.vertical, size == .small ? 3 : size == .large ? 9 : 6)
-                .foregroundStyle(prominent ? (onGround ? Theme.ink : Theme.paper) : Color.primary)
+                .foregroundStyle(kind == .prominent ? Theme.ink
+                                 : kind == .on ? (scheme == .dark ? Theme.ink : Theme.paper) : Color.primary)
                 .background {
-                    if prominent { Capsule().fill(onGround ? Theme.accent : Theme.ink) }
-                    else { Capsule().strokeBorder(Color.primary) }
+                    // Always the same two layers, so a change of kind or hover animates as colour.
+                    shape.fill(kind == .prominent ? Theme.accent : Color.primary.opacity(kind == .on ? 1 : lit ? 0.12 : 0))
+                    shape.strokeBorder(kind == .prominent ? Theme.accent : Color.primary)
                 }
-                .contentShape(Capsule())
-                .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+                .brightness(kind != .outline && lit ? (kind == .prominent ? 0.06 : -0.08) : 0)
+                .contentShape(shape)
+                .opacity(isEnabled ? 1 : 0.4)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+                .onHover { hovering = $0 }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: lit)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isPressed)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: kind)
         }
     }
 }
 
-extension ButtonStyle where Self == PillButtonStyle {
-    static var pill: PillButtonStyle { PillButtonStyle() }
-    static var pillProminent: PillButtonStyle { PillButtonStyle(prominent: true) }
+extension ButtonStyle where Self == KitButtonStyle {
+    static var kit: KitButtonStyle { KitButtonStyle() }
+    static var kitProminent: KitButtonStyle { KitButtonStyle(kind: .prominent) }
 }
 
-/// A toggle drawn as a pill: outline when off, filled when on.
-struct PillToggleStyle: ToggleStyle {
+/// A toggle drawn as a kit button: outlined when off, solid when on.
+struct KitToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: { configuration.label }
-            .buttonStyle(PillButtonStyle(prominent: configuration.isOn))
+            .buttonStyle(KitButtonStyle(kind: configuration.isOn ? .on : .outline))
             .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
 
-extension ToggleStyle where Self == PillToggleStyle {
-    static var pill: PillToggleStyle { PillToggleStyle() }
+extension ToggleStyle where Self == KitToggleStyle {
+    static var kit: KitToggleStyle { KitToggleStyle() }
 }
 
-/// A section title in an outline capsule.
-struct Tag: View {
+/// The slider track every slider and the score share: a hairline, a thick filled part and a round
+/// paper knob. `mark` leaves a tick at another position (the score before improving).
+struct SliderTrack: View {
+    let fraction: CGFloat
+    var mark: CGFloat? = nil
+    var dimmed = false
+    var grabbed = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let knob: CGFloat = 14, travel = geo.size.width - knob, y = geo.size.height / 2
+            let x = knob / 2 + travel * fraction
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Color.primary.opacity(0.4)).frame(height: 1)
+                Capsule().fill(Color.primary).frame(width: x, height: 3).opacity(dimmed ? 0.45 : 1)
+                if let mark {
+                    Rectangle().fill(Color.primary).frame(width: 1.5, height: 12)
+                        .position(x: knob / 2 + travel * mark, y: y)
+                }
+                Circle().fill(Theme.paper).overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
+                    .frame(width: knob, height: knob)
+                    .scaleEffect(grabbed ? 1.25 : 1)
+                    .position(x: x, y: y)
+            }
+        }
+        .frame(height: 18)
+    }
+}
+
+/// A slider in the kit's look. Drag anywhere on the track, or focus it and use the arrow keys.
+/// VoiceOver sees a standard slider.
+struct KitSlider: View {
+    @Binding var value: Double
+    var range: ClosedRange<Double> = 0...1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dragging = false
+
+    var body: some View {
+        GeometryReader { geo in
+            SliderTrack(fraction: Self.fraction(of: value, in: range), grabbed: dragging)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { dragging = true; value = Self.value(at: $0.location.x, width: geo.size.width, in: range) }
+                    .onEnded { _ in dragging = false })
+        }
+        .frame(height: 18)
+        .focusable()
+        .onMoveCommand { direction in
+            let step = (range.upperBound - range.lowerBound) / 20
+            if direction == .left { value = max(range.lowerBound, value - step) }
+            if direction == .right { value = min(range.upperBound, value + step) }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: dragging)
+        .accessibilityRepresentation { Slider(value: $value, in: range) }
+    }
+}
+
+/// A dotted hairline that fills the available width.
+struct DottedRule: View {
+    var body: some View {
+        Line().stroke(Color.primary, style: StrokeStyle(lineWidth: 1, dash: [1, 3]))
+            .frame(height: 1)
+            .accessibilityHidden(true)
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+        }
+    }
+}
+
+/// A section title: a diamond, a mono label and a dotted rule running to the trailing edge.
+struct SectionHeader: View {
     let title: String
 
     init(_ title: String) { self.title = title }
 
     var body: some View {
-        Text(title).font(Theme.Typo.tag).lineLimit(1).fixedSize()
-            .padding(.horizontal, Theme.Space.base).padding(.vertical, 4)
-            .overlay(Capsule().strokeBorder(Color.primary))
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: Theme.Space.tight) {
+            Image(systemName: "diamond").font(.system(size: 8, weight: .medium)).accessibilityHidden(true)
+            Text(title).font(Theme.Typo.label).lineLimit(1).fixedSize()
+            DottedRule()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -114,11 +204,11 @@ struct OptionRow<Content: View>: View {
     }
 }
 
-/// Hone's wordmark: the orange marker beside the name.
+/// Hone's wordmark: the orange diamond beside the name.
 struct BrandMark: View {
     var body: some View {
         HStack(spacing: 7) {
-            Circle().fill(Theme.accent).frame(width: 8, height: 8)
+            Rectangle().fill(Theme.accent).frame(width: 7, height: 7).rotationEffect(.degrees(45))
             Text("Hone").font(Theme.Typo.headline)
         }
     }
@@ -142,14 +232,15 @@ struct ContextChip: View {
         .font(.caption)
         .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
         .frame(maxWidth: 280, alignment: .leading)
-        .overlay(Capsule().strokeBorder(Color.primary))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Color.primary))
         .help(title)
     }
 }
 
-/// Hone's signature: the prompt score as a yellow block with a display number over a bar. While the
-/// model works the bar holds the "before" score dimmed; when the "after" score lands, the bar sweeps
-/// to it and a tick keeps the starting point.
+/// Hone's signature: the prompt score as an orange block with a serif number beside nested rings
+/// that share a base point, over a slider track. The outer ring is 100; the solid inner ring is the
+/// score. While the model works the "before" ring and track wait dimmed; when the "after" score lands,
+/// ring and knob sweep to it and the "before" position stays behind as a dashed ring and a tick.
 struct ScoreMeter: View {
     let before: Int?
     let after: Int?
@@ -166,21 +257,32 @@ struct ScoreMeter: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? Theme.Space.tight : Theme.Space.base) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.tight) {
-                Tag("Score")
+        VStack(spacing: Theme.Space.tight) {
+          HStack(alignment: .center, spacing: Theme.Space.base) {
+            if compact {
+                SectionHeader("Score")
                 if isRunning { ProgressView().controlSize(.small) }
-                Spacer()
-                if compact { deltaText; value }
-            }
-            if !compact {
-                value
                 deltaText
+                value
+            } else {
+                VStack(alignment: .leading, spacing: Theme.Space.hair) {
+                    HStack(spacing: Theme.Space.tight) {
+                        SectionHeader("Score")
+                        if isRunning { ProgressView().controlSize(.small) }
+                    }
+                    value
+                    deltaText
+                }
             }
-            bar.frame(height: compact ? 6 : 10).padding(.vertical, 4)
+            rings.frame(width: compact ? 30 : 92, height: compact ? 30 : 92)
+          }
+          if !compact {
+              SliderTrack(fraction: fraction(after ?? before), mark: after == nil ? nil : before.map { fraction($0) },
+                          dimmed: after == nil)
+          }
         }
         .padding(compact ? Theme.Space.base : Theme.Space.pane)
-        .block(Theme.score)
+        .block(Theme.accent)
         .animation(reduceMotion ? nil : .smooth(duration: 0.7), value: after)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Prompt score")
@@ -195,24 +297,26 @@ struct ScoreMeter: View {
     }
 
     @ViewBuilder private var deltaText: some View {
-        if let d = delta { Text(d).font(Theme.Typo.callout.monospacedDigit()).foregroundStyle(Theme.muted) }
+        if let d = delta { Text(d).font(Theme.Typo.callout.monospacedDigit()) }
     }
 
-    private var bar: some View {
+    private var rings: some View {
         GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            ZStack(alignment: .leading) {
-                Rectangle().fill(Color.primary).frame(height: 1)
-                if after != nil || before != nil {
-                    Capsule().fill(Color.primary)
-                        .frame(width: max(w * fraction(after ?? before), h), height: h)
+            let d = min(geo.size.width, geo.size.height)
+            ZStack(alignment: .bottom) {
+                Circle().strokeBorder(Color.primary, lineWidth: 1)
+                if let b = before {
+                    Circle().strokeBorder(Color.primary, style: StrokeStyle(lineWidth: 1, dash: after == nil ? [] : [2, 3]))
+                        .frame(width: d * fraction(b), height: d * fraction(b))
                         .opacity(after == nil ? 0.45 : 1)
                 }
-                if let b = before, after != nil {
-                    Rectangle().fill(Color.primary).frame(width: 2, height: h + 8)
-                        .position(x: w * fraction(b), y: h / 2)
+                if let a = after {
+                    Circle().fill(Color.primary.opacity(0.12))
+                        .overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
+                        .frame(width: d * fraction(a), height: d * fraction(a))
                 }
             }
+            .frame(width: d, height: d)
         }
     }
 }
@@ -225,34 +329,32 @@ struct KitCatalog_Previews: PreviewProvider {
         VStack(alignment: .leading, spacing: Theme.Space.base) {
             BrandMark()
             HStack {
-                Button("Pill") {}.buttonStyle(.pill)
-                Button("Primary") {}.buttonStyle(.pillProminent)
-                Toggle("Toggle", isOn: .constant(true)).toggleStyle(.pill)
+                Button("Button") {}.buttonStyle(.kit)
+                Button("Primary") {}.buttonStyle(.kitProminent)
+                Toggle("Toggle", isOn: .constant(true)).toggleStyle(.kit)
                 ContextChip(title: "notes.md", icon: "doc.text") {}
             }
             VStack(alignment: .leading, spacing: Theme.Space.base) {
-                Tag("Tag")
+                SectionHeader("Section")
                 OptionRow(label: "Label") { Text("Value") }
                 TextField("", text: .constant("")).textFieldStyle(.roundedBorder)
                     .placeholder("Drawn placeholder", when: true)
                 HStack {
-                    Button("Pill") {}.buttonStyle(.pill)
-                    Button("Primary") {}.buttonStyle(.pillProminent)
-                    Toggle("Toggle", isOn: .constant(true)).toggleStyle(.pill)
+                    Button("Button") {}.buttonStyle(.kit)
+                    Button("Primary") {}.buttonStyle(.kitProminent)
+                    Toggle("Toggle", isOn: .constant(true)).toggleStyle(.kit)
                     ContextChip(title: "notes.md", icon: "doc.text") {}
                 }
             }
             .padding(Theme.Space.pane)
             .block()
-            HStack(spacing: Theme.Space.tight) {
-                ForEach([Theme.inputFill, Theme.note, Theme.accent], id: \.self) { fill in
-                    Tag("Block").padding(Theme.Space.pane).frame(maxWidth: .infinity, alignment: .leading).block(fill)
-                }
-            }
+            SectionHeader("Attention").padding(Theme.Space.pane).block(Theme.highlight)
+            DottedRule()
             ScoreMeter(before: nil, after: nil)
             ScoreMeter(before: 12, after: nil, isRunning: true)
             ScoreMeter(before: 12, after: 80)
             ScoreMeter(before: 12, after: 80, compact: true)
+            KitSlider(value: .constant(0.4))
         }
         .padding(Theme.Space.pane)
         .frame(width: 420)

@@ -11,7 +11,7 @@ struct SettingsView: View {
             ShortcutSettingsView().tabItem { Label("Shortcut", systemImage: "keyboard") }
         }
         .frame(width: 600, height: 520)
-        .buttonStyle(.pill)
+        .buttonStyle(.kit)
     }
 }
 
@@ -224,7 +224,7 @@ struct ActionEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .frame(minHeight: 120)
-                .block(Theme.inputFill)
+                .block()
             Text("Example: “Turn this into a LinkedIn post with a strong hook, max 120 words.”")
                 .font(.caption).foregroundStyle(Theme.muted)
             HStack {
@@ -293,12 +293,12 @@ struct ContextSettingsView: View {
                 }
                 Button("Choose vault folder…") { choosingVault = true }
                 if !state.obsidianVault.isEmpty {
-                    Slider(value: $state.obsidianMinScore, in: 0.5...2) {
-                        Text("Matching notes")
-                    } minimumValueLabel: {
-                        Text("More").font(.caption)
-                    } maximumValueLabel: {
-                        Text("Fewer").font(.caption)
+                    LabeledContent("Matching notes") {
+                        HStack(spacing: Theme.Space.tight) {
+                            Text("More").font(.caption)
+                            KitSlider(value: $state.obsidianMinScore, range: 0.5...2)
+                            Text("Fewer").font(.caption)
+                        }
                     }
                 }
             } header: {
@@ -345,7 +345,7 @@ struct ProfileEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .frame(minHeight: 160)
-                .block(Theme.inputFill)
+                .block()
             Text("Example: “I'm a Swift developer. Main project: Hone, a macOS SwiftUI app built with SwiftPM; tests use XCTest via swift test. Prompts are mostly for Claude Code.”")
                 .font(.caption).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)

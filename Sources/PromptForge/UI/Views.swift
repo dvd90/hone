@@ -17,7 +17,7 @@ struct ContentView: View {
                 OutputPane().frame(minWidth: 400)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .buttonStyle(.pill)
+            .buttonStyle(.kit)
             // The pane ground runs up under a transparent toolbar over the detail column only,
             // so the native sidebar keeps its full height.
             .background(Theme.ground)
@@ -127,7 +127,7 @@ struct InputPane: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .block(Theme.inputFill)
+                .block()
                 .frame(minHeight: 160, maxHeight: .infinity)
             }
             .padding(16)
@@ -156,7 +156,7 @@ struct InputPane: View {
                     Label(isPrompt ? "Improve prompt" : state.selectedAction.name, systemImage: state.selectedAction.icon)
                         .padding(.horizontal, 4)
                 }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.kitProminent)
                 .controlSize(.large)
                 .help("Run (⌘↩)")
                 .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isRunning)
@@ -202,7 +202,7 @@ struct InputPane: View {
                             set: { on in if on { state.techniques.insert(t) } else { state.techniques.remove(t) } })) {
                             Label(t.rawValue, systemImage: t.icon)
                         }
-                        .toggleStyle(.pill)
+                        .toggleStyle(.kit)
                         .controlSize(.small)
                         .help(t.instruction)
                     }
@@ -333,7 +333,7 @@ struct ErrorBanner: View {
     let message: String
 
     var body: some View {
-        // An orange block with ink text: red text fails WCAG AA.
+        // A yellow block with ink text: red text fails WCAG AA.
         Label {
             Text(message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         } icon: {
@@ -341,7 +341,7 @@ struct ErrorBanner: View {
         }
         .padding(Theme.Space.pane)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .block(Theme.accent)
+        .block(Theme.highlight)
     }
 }
 
@@ -358,10 +358,10 @@ struct PromptReport: View {
             QuestionsSection(r: r)
         }
         if !r.diagnosis.isEmpty {
-            BulletSection(title: "What held it back", items: r.diagnosis, fill: Theme.note)
+            BulletSection(title: "What held it back", items: r.diagnosis)
         }
         if !r.changes.isEmpty {
-            BulletSection(title: "What changed", items: r.changes, fill: Theme.inputFill)
+            BulletSection(title: "What changed", items: r.changes)
         }
     }
 }
@@ -375,16 +375,15 @@ struct OutputBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Tag(title)
+                SectionHeader(title)
                 if state.isRunning && state.selectedAction.kind != .promptEngineer { ProgressView().controlSize(.small) }
-                Spacer()
                 Button("Use as input") { state.useOutputAsDraft() }
                     .disabled(text.isEmpty || state.isRunning)
                 Button { state.copy(text) } label: {
                     Label(state.justCopied ? "Copied" : "Copy", systemImage: state.justCopied ? "checkmark" : "doc.on.doc")
                         .contentTransition(.symbolEffect(.replace))
                 }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.kitProminent)
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(text.isEmpty)
             }
@@ -404,7 +403,7 @@ struct RefineBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Tag("Refine")
+            SectionHeader("Refine")
             HStack {
                 TextField("Refine", text: $state.feedback, prompt: Text(""))
                     .textFieldStyle(.roundedBorder)
@@ -420,11 +419,10 @@ struct RefineBox: View {
 struct BulletSection: View {
     let title: String
     let items: [String]
-    let fill: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Tag(title)
+            SectionHeader(title)
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(Image(systemName: "circle.fill")).font(.system(size: 6)).baselineOffset(2)
@@ -435,7 +433,7 @@ struct BulletSection: View {
         }
         .padding(Theme.Space.pane)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .block(fill)
+        .block()
     }
 }
 
@@ -448,7 +446,7 @@ struct QuestionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Tag(correcting ? "Assumptions" : "Questions that would sharpen it")
+            SectionHeader(correcting ? "Assumptions" : "Questions that would sharpen it")
             if correcting {
                 Text("The prompt above assumes these. Correct any that are wrong and re-run.")
                     .font(.callout).foregroundStyle(Theme.muted)
@@ -466,11 +464,11 @@ struct QuestionsSection: View {
                 }
             }
             Button(correcting ? "Re-run with corrections" : "Re-run with answers") { state.submitAnswers() }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.kitProminent)
                 .disabled(state.answers.values.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
         }
         .padding(Theme.Space.pane)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .block(Theme.accent)
+        .block(Theme.highlight)
     }
 }
