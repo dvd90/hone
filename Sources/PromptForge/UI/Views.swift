@@ -17,6 +17,7 @@ struct ContentView: View {
                 OutputPane().frame(minWidth: 400)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .buttonStyle(.pill)
             // The pane ground runs up under a transparent toolbar over the detail column only,
             // so the native sidebar keeps its full height.
             .background(Theme.ground)
@@ -71,6 +72,8 @@ struct HistorySidebar: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.ground)
         .overlay {
             if state.history.isEmpty { ContentUnavailableView("No history yet", systemImage: "clock") }
         }
@@ -124,12 +127,11 @@ struct InputPane: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .field(Theme.inputFill)
+                .block(Theme.inputFill)
                 .frame(minHeight: 160, maxHeight: .infinity)
             }
             .padding(16)
 
-            Divider()
             Group {
                 if isPrompt { promptOptions }
                 else {
@@ -139,9 +141,10 @@ struct InputPane: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(16)
+            .padding(Theme.Space.pane)
+            .block()
+            .padding(.horizontal, Theme.Space.pane)
 
-            Divider()
             HStack(spacing: 10) {
                 if state.isRunning {
                     ProgressView().controlSize(.small)
@@ -153,7 +156,7 @@ struct InputPane: View {
                     Label(isPrompt ? "Improve prompt" : state.selectedAction.name, systemImage: state.selectedAction.icon)
                         .padding(.horizontal, 4)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.pillProminent)
                 .controlSize(.large)
                 .help("Run (⌘↩)")
                 .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isRunning)
@@ -189,7 +192,7 @@ struct InputPane: View {
                         Text("Auto").font(.callout).foregroundStyle(Theme.muted)
                     } else {
                         Button("Clear \(state.techniques.count)") { state.techniques.removeAll() }
-                            .buttonStyle(.link).controlSize(.small)
+                            .controlSize(.small)
                     }
                 }
                 FlowLayout(spacing: 6) {
@@ -199,8 +202,7 @@ struct InputPane: View {
                             set: { on in if on { state.techniques.insert(t) } else { state.techniques.remove(t) } })) {
                             Label(t.rawValue, systemImage: t.icon)
                         }
-                        .toggleStyle(.button)
-                        .buttonBorderShape(.capsule)
+                        .toggleStyle(.pill)
                         .controlSize(.small)
                         .help(t.instruction)
                     }
@@ -219,7 +221,7 @@ extension InputPane {
                 Spacer(minLength: 12)
                 if state.contextProfiles.isEmpty {
                     SettingsLink { Text("Add profile…") }
-                        .buttonStyle(.link).controlSize(.small)
+                        .controlSize(.small)
                         .help("Save reusable notes about you or a project in Settings → Context")
                 } else {
                     Picker("Context profile", selection: $state.contextProfileID) {
@@ -299,8 +301,8 @@ struct OutputPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let e = state.errorMessage { ErrorBanner(message: e).padding(.bottom, 18) }
+                    VStack(alignment: .leading, spacing: Theme.Space.base) {
+                        if let e = state.errorMessage { ErrorBanner(message: e) }
                         if state.isRunning || !state.raw.isEmpty {   // a bare error shows no empty result block
                             if state.selectedAction.kind == .promptEngineer {
                                 PromptReport(r: state.result ?? .empty)
@@ -309,8 +311,7 @@ struct OutputPane: View {
                             }
                         }
                         if !state.isRunning && !state.output.isEmpty {
-                            SectionRule()
-                            RefineBox()
+                            RefineBox().padding(.top, Theme.Space.tight)
                         }
                     }
                     .padding(20)
@@ -318,7 +319,7 @@ struct OutputPane: View {
                 }
             }
         }
-        .background(Theme.groundAlt)
+        .background(Theme.ground)
     }
 
     /// Changes only when a section appears or disappears, so streamed text isn't animated chunk by chunk.
@@ -332,15 +333,15 @@ struct ErrorBanner: View {
     let message: String
 
     var body: some View {
-        // Red only on the icon: red body text on a light surface fails WCAG AA.
+        // An orange block with ink text: red text fails WCAG AA.
         Label {
             Text(message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            Image(systemName: "exclamationmark.triangle.fill")
         }
-        .padding(12)
+        .padding(Theme.Space.pane)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous))
+        .block(Theme.accent)
     }
 }
 
@@ -352,19 +353,15 @@ struct PromptReport: View {
 
     var body: some View {
         ScoreMeter(before: r.scoreBefore, after: r.scoreAfter, isRunning: state.isRunning)
-        SectionRule()
         OutputBlock(title: "Improved prompt", text: r.improvedPrompt, monospaced: true)
         if !r.followUps.isEmpty && !state.isRunning {
-            SectionRule()
             QuestionsSection(r: r)
         }
         if !r.diagnosis.isEmpty {
-            SectionRule()
-            BulletSection(title: "What held it back", items: r.diagnosis)
+            BulletSection(title: "What held it back", items: r.diagnosis, fill: Theme.note)
         }
         if !r.changes.isEmpty {
-            SectionRule()
-            BulletSection(title: "What changed", items: r.changes)
+            BulletSection(title: "What changed", items: r.changes, fill: Theme.inputFill)
         }
     }
 }
@@ -378,18 +375,16 @@ struct OutputBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text(title).font(.headline)
+                Tag(title)
                 if state.isRunning && state.selectedAction.kind != .promptEngineer { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Use as input") { state.useOutputAsDraft() }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(Theme.muted)
                     .disabled(text.isEmpty || state.isRunning)
                 Button { state.copy(text) } label: {
                     Label(state.justCopied ? "Copied" : "Copy", systemImage: state.justCopied ? "checkmark" : "doc.on.doc")
                         .contentTransition(.symbolEffect(.replace))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.pillProminent)
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(text.isEmpty)
             }
@@ -398,9 +393,9 @@ struct OutputBlock: View {
                 .lineSpacing(3)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .field()
         }
+        .padding(Theme.Space.pane)
+        .block()
     }
 }
 
@@ -409,7 +404,7 @@ struct RefineBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Refine").font(.headline)
+            Tag("Refine")
             HStack {
                 TextField("Refine", text: $state.feedback, prompt: Text(""))
                     .textFieldStyle(.roundedBorder)
@@ -425,19 +420,22 @@ struct RefineBox: View {
 struct BulletSection: View {
     let title: String
     let items: [String]
+    let fill: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+            Tag(title)
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(Image(systemName: "circle.fill")).font(.system(size: 6)).baselineOffset(2)
-                        .foregroundStyle(Theme.dot)
                         .accessibilityHidden(true)
                     Text(item).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+        .padding(Theme.Space.pane)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .block(fill)
     }
 }
 
@@ -450,7 +448,7 @@ struct QuestionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(correcting ? "Assumptions" : "Questions that would sharpen it").font(.headline)
+            Tag(correcting ? "Assumptions" : "Questions that would sharpen it")
             if correcting {
                 Text("The prompt above assumes these. Correct any that are wrong and re-run.")
                     .font(.callout).foregroundStyle(Theme.muted)
@@ -468,7 +466,11 @@ struct QuestionsSection: View {
                 }
             }
             Button(correcting ? "Re-run with corrections" : "Re-run with answers") { state.submitAnswers() }
+                .buttonStyle(.pillProminent)
                 .disabled(state.answers.values.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
         }
+        .padding(Theme.Space.pane)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .block(Theme.accent)
     }
 }

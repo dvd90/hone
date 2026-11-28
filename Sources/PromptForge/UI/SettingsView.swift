@@ -11,6 +11,7 @@ struct SettingsView: View {
             ShortcutSettingsView().tabItem { Label("Shortcut", systemImage: "keyboard") }
         }
         .frame(width: 600, height: 520)
+        .buttonStyle(.pill)
     }
 }
 
@@ -223,7 +224,7 @@ struct ActionEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .frame(minHeight: 120)
-                .field(Theme.inputFill)
+                .block(Theme.inputFill)
             Text("Example: “Turn this into a LinkedIn post with a strong hook, max 120 words.”")
                 .font(.caption).foregroundStyle(Theme.muted)
             HStack {
@@ -344,7 +345,7 @@ struct ProfileEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .frame(minHeight: 160)
-                .field(Theme.inputFill)
+                .block(Theme.inputFill)
             Text("Example: “I'm a Swift developer. Main project: Hone, a macOS SwiftUI app built with SwiftPM; tests use XCTest via swift test. Prompts are mostly for Claude Code.”")
                 .font(.caption).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)

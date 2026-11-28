@@ -220,8 +220,8 @@ struct QuickPanelView: View {
                 .font(.callout)
                 .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .field(Theme.inputFill)
+                .padding(Theme.Space.base)
+                .block(Theme.inputFill)
 
             Divider().padding(.vertical, 2)
 
@@ -235,6 +235,7 @@ struct QuickPanelView: View {
         .padding([.horizontal, .bottom], 14)
         .padding(.top, 4)
         .frame(width: 560)
+        .buttonStyle(.pill)
         .background(Theme.ground)
         .background(Button("") { c.close() }.keyboardShortcut(.cancelAction).opacity(0))
         .motion(c.phase)
@@ -254,7 +255,6 @@ struct QuickPanelView: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered)
                     .modifier(NumberShortcut(index: i))
                     .disabled(c.sourceText.isEmpty)
                 }
@@ -314,21 +314,24 @@ struct QuickPanelView: View {
             }
 
             if case let .failed(msg) = c.phase {
-                // Red only on the icon: red body text fails WCAG AA.
+                // An orange block with ink text: red text fails WCAG AA.
                 Label { Text(msg).textSelection(.enabled) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    Image(systemName: "exclamationmark.triangle.fill")
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(Theme.Space.base)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .block(Theme.accent)
             } else {
                 ScrollView {
                     Text(c.output.isEmpty ? "…" : c.output)
                         .font(c.action?.kind == .promptEngineer ? .system(.callout, design: .monospaced) : .body)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
+                        .padding(Theme.Space.base)
                 }
                 .frame(minHeight: 120, maxHeight: 320)
-                .field()
+                .block()
                 if c.action?.kind == .promptEngineer, c.phase == .done,
                    case let assumed = ForgeResult.parse(c.raw).assumptions, !assumed.isEmpty {
                     // Replace pastes the prompt straight into another app, so show what it took for granted.
@@ -341,7 +344,7 @@ struct QuickPanelView: View {
 
             Divider().padding(.vertical, 2)
             HStack {
-                // Dial's footer: quiet text actions on the left, the real choices on the right.
+                // The footer: quiet text actions on the left, the real choices on the right.
                 HStack(spacing: 18) {
                     Button { c.back() } label: { Label("Actions", systemImage: "chevron.left") }
                         .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -355,11 +358,11 @@ struct QuickPanelView: View {
                 if c.canReplace {
                     copyButton
                     Button { c.replace() } label: { Label("Replace", systemImage: "arrow.uturn.left") }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.pillProminent)
                         .keyboardShortcut(.defaultAction)
                         .disabled(c.phase != .done)
                 } else {
-                    copyButton.buttonStyle(.borderedProminent)
+                    copyButton.buttonStyle(.pillProminent)
                 }
             }
         }
