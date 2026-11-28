@@ -15,10 +15,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/PromptForge"
 cp Info.plist "$APP/Contents/Info.plist"
 [ -f AppIcon.icns ] && cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-# Accent color asset (needs full Xcode for actool; without it the app falls back to the system accent).
+# Accent color and app icon assets (need full Xcode for actool; without it the app falls back to the
+# system accent and the AppIcon.icns copied above).
 if xcrun --find actool >/dev/null 2>&1; then
   xcrun actool Assets.xcassets --compile "$APP/Contents/Resources" --platform macosx \
-    --minimum-deployment-target 14.0 --output-partial-info-plist "$(mktemp)" >/dev/null
+    --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$(mktemp)" >/dev/null
 fi
 IDS="$(security find-identity -v -p codesigning)"
 cert() { sed -n "s/.*\"\($1: .*\)\"\$/\1/p" <<<"$IDS" | head -1; }

@@ -283,7 +283,8 @@ swift build                               # debug build
 ./build.sh --install                      # … and copy to /Applications
 ./install.sh                              # quit running copy, install, register Services, launch
 scripts/make_dmg.sh                       # → build/Hone-<version>.dmg (signed + notarized when a Developer ID cert is installed)
-swift scripts/make_icon.swift && iconutil -c icns AppIcon.iconset   # regenerate the icon
+swift scripts/make_icon.swift && iconutil -c icns AppIcon.iconset \
+  && cp AppIcon.iconset/*.png Assets.xcassets/AppIcon.appiconset/   # regenerate the icon
 
 swift test                                # unit tests (parser, actions, providers, app state, saved-data decoding)
 scripts/coverage.sh                       # unit tests + the 95% coverage gate that CI enforces
