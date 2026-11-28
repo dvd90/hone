@@ -229,7 +229,7 @@ Sources/PromptForge/
     ├── Views.swift             Main window
     ├── QuickPanel.swift        Floating non-activating panel
     ├── SettingsView.swift      Provider / Actions / Context / Shortcut tabs
-    └── Theme.swift             Design tokens, ScoreMeter, shared rows, wells and motion
+    └── Kit/                    UI kit: Tokens.swift (design tokens), Components.swift (ScoreMeter, rows, wells, chips, motion)
 ```
 
 **Data on disk**

@@ -269,30 +269,6 @@ extension InputPane {
     }
 }
 
-/// A removable context item: a file, a vault note or the app the user came from.
-struct ContextChip: View {
-    let title: String
-    let icon: String
-    let onRemove: () -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon).foregroundStyle(Theme.muted)
-            Text(title).lineLimit(1).truncationMode(.middle)
-            Button(action: onRemove) { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.borderless)
-                .foregroundStyle(Theme.muted)
-                .accessibilityLabel("Remove \(title)")
-        }
-        .font(.caption)
-        .padding(.horizontal, 8).padding(.vertical, 3)
-        .frame(maxWidth: 280, alignment: .leading)
-        .background(Theme.fieldFill, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.hairline))
-        .help(title)
-    }
-}
-
 /// Lays children out left to right and wraps like text (used for the technique chips).
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6

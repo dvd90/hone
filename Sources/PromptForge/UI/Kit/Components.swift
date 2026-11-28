@@ -54,6 +54,30 @@ struct OptionRow<Content: View>: View {
     }
 }
 
+/// A removable context item: a file, a vault note or the app the user came from.
+struct ContextChip: View {
+    let title: String
+    let icon: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).foregroundStyle(Theme.muted)
+            Text(title).lineLimit(1).truncationMode(.middle)
+            Button(action: onRemove) { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.borderless)
+                .foregroundStyle(Theme.muted)
+                .accessibilityLabel("Remove \(title)")
+        }
+        .font(.caption)
+        .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
+        .frame(maxWidth: 280, alignment: .leading)
+        .background(Theme.fieldFill, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.hairline))
+        .help(title)
+    }
+}
+
 /// Hone's signature: the prompt score as Dial's sunrise track. While the model works the track holds the
 /// "before" score dimmed; when the "after" score lands, it sweeps up to it and a tick keeps the starting point.
 struct ScoreMeter: View {
@@ -129,3 +153,30 @@ struct ScoreMeter: View {
         }
     }
 }
+
+#if DEBUG
+/// Base components in both appearances. `PreviewProvider` instead of `#Preview` so a
+/// Command Line Tools build (no Xcode macro plugins) still compiles.
+struct BaseComponents_Previews: PreviewProvider {
+    static var previews: some View {
+        ForEach(ColorScheme.allCases, id: \.self) { scheme in
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Result well").padding(Theme.Space.well).frame(maxWidth: .infinity, alignment: .leading).field()
+                SectionRule()
+                TextField("", text: .constant("")).textFieldStyle(.plain)
+                    .placeholder("Drawn placeholder", when: true)
+                    .padding(Theme.Space.tight).field(Theme.inputFill)
+                SectionRule()
+                OptionRow(label: "Label") { Text("Value") }
+                SectionRule()
+                ContextChip(title: "notes.md", icon: "doc.text") {}
+            }
+            .padding(Theme.Space.pane)
+            .frame(width: 320)
+            .background(Theme.ground)
+            .preferredColorScheme(scheme)
+            .previewDisplayName("\(scheme)")
+        }
+    }
+}
+#endif
