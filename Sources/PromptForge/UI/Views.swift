@@ -364,7 +364,7 @@ struct ErrorBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.fieldRadius, style: .continuous))
+        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous))
     }
 }
 
