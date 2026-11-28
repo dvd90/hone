@@ -208,8 +208,7 @@ struct QuickPanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             // Shares the title bar row with the close button instead of leaving an empty band above.
             HStack(spacing: 7) {
-                Circle().fill(Theme.dot).frame(width: 8, height: 8)
-                Text("Hone").font(.headline)
+                BrandMark()
                 Spacer()
                 Text(state.providerSettings.kind.shortLabel).font(.caption).foregroundStyle(Theme.muted)
             }

@@ -54,6 +54,16 @@ struct OptionRow<Content: View>: View {
     }
 }
 
+/// Hone's wordmark: the periwinkle marker beside the name.
+struct BrandMark: View {
+    var body: some View {
+        HStack(spacing: 7) {
+            Circle().fill(Theme.dot).frame(width: 8, height: 8)
+            Text("Hone").font(Theme.Typo.headline)
+        }
+    }
+}
+
 /// A removable context item: a file, a vault note or the app the user came from.
 struct ContextChip: View {
     let title: String
@@ -155,12 +165,14 @@ struct ScoreMeter: View {
 }
 
 #if DEBUG
-/// Base components in both appearances. `PreviewProvider` instead of `#Preview` so a
+/// The kit catalog: every component in both appearances. `PreviewProvider` instead of `#Preview` so a
 /// Command Line Tools build (no Xcode macro plugins) still compiles.
-struct BaseComponents_Previews: PreviewProvider {
+struct KitCatalog_Previews: PreviewProvider {
     static var previews: some View {
         ForEach(ColorScheme.allCases, id: \.self) { scheme in
             VStack(alignment: .leading, spacing: 0) {
+                BrandMark()
+                SectionRule()
                 Text("Result well").padding(Theme.Space.well).frame(maxWidth: .infinity, alignment: .leading).field()
                 SectionRule()
                 TextField("", text: .constant("")).textFieldStyle(.plain)
@@ -170,6 +182,13 @@ struct BaseComponents_Previews: PreviewProvider {
                 OptionRow(label: "Label") { Text("Value") }
                 SectionRule()
                 ContextChip(title: "notes.md", icon: "doc.text") {}
+                SectionRule()
+                VStack(spacing: Theme.Space.pane) {
+                    ScoreMeter(before: nil, after: nil)
+                    ScoreMeter(before: 12, after: nil, isRunning: true)
+                    ScoreMeter(before: 12, after: 80)
+                    ScoreMeter(before: 12, after: 80, compact: true)
+                }
             }
             .padding(Theme.Space.pane)
             .frame(width: 320)
