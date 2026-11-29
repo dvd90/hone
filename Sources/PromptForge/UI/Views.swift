@@ -20,7 +20,7 @@ struct ContentView: View {
             .buttonStyle(.kit)
             // The pane ground runs up under a transparent toolbar over the detail column only,
             // so the native sidebar keeps its full height.
-            .background(Theme.ground)
+            .background(GlassGround())
             .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .toolbar {
@@ -72,8 +72,6 @@ struct HistorySidebar: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.ground)
         .overlay {
             if state.history.isEmpty { ContentUnavailableView("No history yet", systemImage: "clock") }
         }
@@ -165,7 +163,6 @@ struct InputPane: View {
             .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.ground)
     }
 
     private var promptOptions: some View {
@@ -319,7 +316,6 @@ struct OutputPane: View {
                 }
             }
         }
-        .background(Theme.ground)
     }
 
     /// Changes only when a section appears or disappears, so streamed text isn't animated chunk by chunk.
@@ -333,7 +329,7 @@ struct ErrorBanner: View {
     let message: String
 
     var body: some View {
-        // A yellow block with ink text: red text fails WCAG AA.
+        // A yellow-washed block: red text fails WCAG AA.
         Label {
             Text(message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         } icon: {

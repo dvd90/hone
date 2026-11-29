@@ -172,7 +172,7 @@ struct ActionsSettingsView: View {
             }
             .padding(12)
         }
-        .background(Theme.ground)
+        .background(GlassGround())
         .sheet(item: $editing) { a in
             ActionEditor(action: a) { updated in
                 state.updateCustomAction(updated)
@@ -240,7 +240,7 @@ struct ActionEditor: View {
         }
         .padding(20)
         .frame(width: 520)
-        .background(Theme.ground)
+        .background(GlassGround())
     }
 }
 
@@ -351,7 +351,7 @@ struct ProfileEditor: View {
         }
         .padding(20)
         .frame(width: 520)
-        .background(Theme.ground)
+        .background(GlassGround())
     }
 }
 

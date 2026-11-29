@@ -22,7 +22,7 @@ Entry points: main window, global hotkey (Control-Option-Space) floating quick p
 Native macOS app (SwiftUI, macOS 14+, no third-party dependencies). Selected text is content, never instructions. Keys only in the Keychain; no telemetry; no new network destinations. Distributed as a Developer ID signed and notarized DMG, not the Mac App Store (sandboxing would remove subscription providers).
 
 ## Brand Commitments
-Name: Hone (formerly Prompt Forge). Visual reference made binding by the owner on 2026-11-28, replacing the Dial look of 2026-11-20: cream paper cards outlined in ink on a beige ground, with one orange and a yellow for attention, thin line art, dotted rules, mono labels and a serif display number. The app is always light.
+Name: Hone (formerly Prompt Forge). Visual reference made binding by the owner on 2026-11-28, replacing the Dial look of 2026-11-20: set by the owner on 2026-11-29: glass like the macOS Weather app. Translucent windows over a dusk gradient, frosted cards, large thin numerals, a heat-gradient score bar, one orange for the primary action, and a floating glass quick panel. The app is always dark.
 
 ## Evidence on Hand
 No testimonials, user counts or benchmarks exist; do not invent them.

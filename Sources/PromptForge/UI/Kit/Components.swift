@@ -1,13 +1,41 @@
+import AppKit
 import SwiftUI
 
+/// The window ground: whatever is behind the window, blurred, under the dusk gradient.
+/// macOS makes the blur opaque when Reduce Transparency is on.
+struct GlassGround: View {
+    var body: some View {
+        ZStack {
+            Blur()
+            LinearGradient(gradient: Theme.sky, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55)
+        }
+        .ignoresSafeArea()
+    }
+
+    private struct Blur: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSVisualEffectView {
+            let view = NSVisualEffectView()
+            view.material = .hudWindow
+            view.blendingMode = .behindWindow
+            view.state = .active
+            return view
+        }
+
+        func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    }
+}
+
 extension View {
-    /// A block: the flat, ink-outlined card a group of content sits in, cream unless it is the score
-    /// or needs attention. Callers add their own padding.
-    func block(_ fill: Color = Theme.paper) -> some View {
+    /// A block: the frosted card a group of content sits in, with a faint light edge. `tint` washes
+    /// it with a colour (yellow for attention). Callers add their own padding.
+    func block(_ tint: Color? = nil) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.block, style: .continuous)
-        return background(fill, in: shape)
-            .overlay(shape.strokeBorder(Color.primary).allowsHitTesting(false))
-            .transition(.offset(y: 10).combined(with: .opacity))
+        return background {
+            shape.fill(.ultraThinMaterial)
+            if let tint { shape.fill(tint.opacity(0.22)) }
+        }
+        .overlay(shape.strokeBorder(Color.white.opacity(0.14)).allowsHitTesting(false))
+        .transition(.offset(y: 10).combined(with: .opacity))
     }
 
     /// macOS draws text-field placeholders in a grey below WCAG AA and ignores styling them,
@@ -36,12 +64,12 @@ private struct MotionModifier<V: Equatable>: ViewModifier {
     }
 }
 
-/// Every button is a small rounded rectangle: outlined, filled with the orange accent for the one
-/// primary action of its area, or filled solid for a toggle that is on. It tints on hover, dips on
+/// Every button is a rounded glass chip: a faint fill and edge, the orange accent for the one
+/// primary action of its area, or solid white for a toggle that is on. It brightens on hover, dips on
 /// press and cross-fades between kinds; none of that moves under Reduce Motion.
 struct KitButtonStyle: ButtonStyle {
-    enum Kind { case outline, prominent, on }
-    var kind = Kind.outline
+    enum Kind { case glass, prominent, on }
+    var kind = Kind.glass
 
     func makeBody(configuration: Configuration) -> some View {
         Face(configuration: configuration, kind: kind)
@@ -63,13 +91,13 @@ struct KitButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .padding(.horizontal, size == .small ? 8 : size == .large ? 16 : 12)
                 .padding(.vertical, size == .small ? 3 : size == .large ? 9 : 6)
-                .foregroundStyle(kind == .prominent ? Theme.ink : kind == .on ? Theme.paper : Color.primary)
+                .foregroundStyle(kind == .glass ? Color.primary : Theme.ink)
                 .background {
                     // Always the same two layers, so a change of kind or hover animates as colour.
-                    shape.fill(kind == .prominent ? Theme.accent : Color.primary.opacity(kind == .on ? 1 : lit ? 0.12 : 0))
-                    shape.strokeBorder(kind == .prominent ? Theme.accent : Color.primary)
+                    shape.fill(kind == .prominent ? Theme.accent : Color.white.opacity(kind == .on ? 0.92 : lit ? 0.22 : 0.1))
+                    shape.strokeBorder(Color.white.opacity(kind == .glass ? 0.18 : 0))
                 }
-                .brightness(kind != .outline && lit ? (kind == .prominent ? 0.06 : -0.08) : 0)
+                .brightness(kind != .glass && lit ? 0.06 : 0)
                 .contentShape(shape)
                 .opacity(isEnabled ? 1 : 0.4)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
@@ -86,11 +114,11 @@ extension ButtonStyle where Self == KitButtonStyle {
     static var kitProminent: KitButtonStyle { KitButtonStyle(kind: .prominent) }
 }
 
-/// A toggle drawn as a kit button: outlined when off, solid when on.
+/// A toggle drawn as a kit button: glass when off, solid when on.
 struct KitToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: { configuration.label }
-            .buttonStyle(KitButtonStyle(kind: configuration.isOn ? .on : .outline))
+            .buttonStyle(KitButtonStyle(kind: configuration.isOn ? .on : .glass))
             .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
@@ -99,8 +127,9 @@ extension ToggleStyle where Self == KitToggleStyle {
     static var kit: KitToggleStyle { KitToggleStyle() }
 }
 
-/// The slider track every slider and the score share: a hairline, a thick filled part and a round
-/// paper knob. `mark` leaves a tick at another position (the score before improving).
+/// The track every slider and the score share: a dim capsule, a heat-gradient part up to the value
+/// (coloured by position) and a white dot. `mark` leaves a tick at another position (the score before
+/// improving).
 struct SliderTrack: View {
     let fraction: CGFloat
     var mark: CGFloat? = nil
@@ -109,17 +138,22 @@ struct SliderTrack: View {
 
     var body: some View {
         GeometryReader { geo in
-            let knob: CGFloat = 14, travel = geo.size.width - knob, y = geo.size.height / 2
+            let knob: CGFloat = 12, travel = geo.size.width - knob, y = geo.size.height / 2
             let x = knob / 2 + travel * fraction
             ZStack(alignment: .leading) {
-                Rectangle().fill(Color.primary.opacity(0.4)).frame(height: 1)
-                Capsule().fill(Color.primary).frame(width: x, height: 3).opacity(dimmed ? 0.45 : 1)
+                Capsule().fill(Color.primary.opacity(0.16)).frame(height: 6)
+                LinearGradient(gradient: Theme.heat, startPoint: .leading, endPoint: .trailing)
+                    .mask(alignment: .leading) { Rectangle().frame(width: x) }
+                    .frame(height: 6)
+                    .clipShape(Capsule())
+                    .opacity(dimmed ? 0.45 : 1)
                 if let mark {
-                    Rectangle().fill(Color.primary).frame(width: 1.5, height: 12)
+                    Capsule().fill(Color.white).frame(width: 2, height: 12)
                         .position(x: knob / 2 + travel * mark, y: y)
                 }
-                Circle().fill(Theme.paper).overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
+                Circle().fill(Color.white).overlay(Circle().strokeBorder(Color.black.opacity(0.35), lineWidth: 2))
                     .frame(width: knob, height: knob)
+                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                     .scaleEffect(grabbed ? 1.25 : 1)
                     .position(x: x, y: y)
             }
@@ -156,39 +190,52 @@ struct KitSlider: View {
     }
 }
 
-/// A dotted hairline that fills the available width.
-struct DottedRule: View {
+/// A faint rule that fills the available width.
+struct Hairline: View {
     var body: some View {
-        Line().stroke(Color.primary, style: StrokeStyle(lineWidth: 1, dash: [1, 3]))
-            .frame(height: 1)
-            .accessibilityHidden(true)
-    }
-
-    private struct Line: Shape {
-        func path(in rect: CGRect) -> Path {
-            Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
-        }
+        Rectangle().fill(Color.primary.opacity(0.15)).frame(height: 1).accessibilityHidden(true)
     }
 }
 
-/// A section title: a diamond, a mono label and a dotted rule running to the trailing edge.
+/// A section title: a small capitalised label, with an optional symbol, that pushes whatever follows
+/// it in a row to the trailing edge.
 struct SectionHeader: View {
     let title: String
+    var icon: String?
 
-    init(_ title: String) { self.title = title }
+    init(_ title: String, icon: String? = nil) {
+        self.title = title
+        self.icon = icon
+    }
 
     var body: some View {
-        HStack(spacing: Theme.Space.tight) {
-            Image(systemName: "diamond").font(.system(size: 8, weight: .medium)).accessibilityHidden(true)
-            Text(title).font(Theme.Typo.label).lineLimit(1).fixedSize()
-            DottedRule()
+        HStack(spacing: Theme.Space.hair) {
+            if let icon { Image(systemName: icon).accessibilityHidden(true) }
+            Text(title.uppercased()).lineLimit(1).fixedSize()
+            Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .combine)
+        .font(Theme.Typo.label)
+        .foregroundStyle(Theme.muted)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A settings page: sections stacked on the ground, scrolling.
+/// A keyboard key hint.
+struct KeyCap: View {
+    let key: String
+
+    init(_ key: String) { self.key = key }
+
+    var body: some View {
+        Text(key).font(.caption.monospaced().weight(.medium)).foregroundStyle(Theme.muted)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+/// A settings page: sections stacked on the glass ground, scrolling.
 struct KitForm<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -196,12 +243,12 @@ struct KitForm<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.base) { content }.padding(Theme.Space.pane)
         }
-        .background(Theme.ground)
+        .background(GlassGround())
     }
 }
 
 /// One group of settings: a section header over its rows in a block, with an optional footnote
-/// under a dotted rule.
+/// under a hairline.
 struct KitSection<Content: View>: View {
     let title: String
     var footer: String?
@@ -218,7 +265,7 @@ struct KitSection<Content: View>: View {
             SectionHeader(title)
             content
             if let footer {
-                DottedRule()
+                Hairline()
                 Text(footer).font(.caption).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -270,15 +317,16 @@ struct ContextChip: View {
         .font(.caption)
         .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
         .frame(maxWidth: 280, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Color.primary))
+        .background(Color.white.opacity(0.1), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.18)))
         .help(title)
     }
 }
 
-/// Hone's signature: the prompt score as an orange block with a serif number beside nested rings
-/// that share a base point, over a slider track. The outer ring is 100; the solid inner ring is the
-/// score. While the model works the "before" ring and track wait dimmed; when the "after" score lands,
-/// ring and knob sweep to it and the "before" position stays behind as a dashed ring and a tick.
+/// Hone's signature: the prompt score as a frosted block with a large thin number beside nested
+/// rings that share a base point, over the heat bar. The outer ring is 100; the gradient ring is the
+/// score. While the model works the "before" ring and bar wait dimmed; when the "after" score lands,
+/// ring and dot sweep to it and the "before" position stays behind as a dashed ring and a tick.
 struct ScoreMeter: View {
     let before: Int?
     let after: Int?
@@ -296,31 +344,29 @@ struct ScoreMeter: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
-          HStack(alignment: .center, spacing: Theme.Space.base) {
-            if compact {
-                SectionHeader("Score")
-                if isRunning { ProgressView().controlSize(.small) }
-                deltaText
-                value
-            } else {
-                VStack(alignment: .leading, spacing: Theme.Space.hair) {
-                    HStack(spacing: Theme.Space.tight) {
-                        SectionHeader("Score")
-                        if isRunning { ProgressView().controlSize(.small) }
-                    }
-                    value
+            HStack(alignment: .center, spacing: Theme.Space.base) {
+                if compact {
+                    SectionHeader("Score", icon: "gauge.medium")
+                    if isRunning { ProgressView().controlSize(.small) }
                     deltaText
+                    value
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: Theme.Space.tight) {
+                            SectionHeader("Score", icon: "gauge.medium")
+                            if isRunning { ProgressView().controlSize(.small) }
+                        }
+                        value
+                        deltaText
+                    }
+                    rings.frame(width: 92, height: 92)
                 }
             }
-            rings.frame(width: compact ? 30 : 92, height: compact ? 30 : 92)
-          }
-          if !compact {
-              SliderTrack(fraction: fraction(after ?? before), mark: after == nil ? nil : before.map { fraction($0) },
-                          dimmed: after == nil)
-          }
+            SliderTrack(fraction: fraction(after ?? before), mark: after == nil ? nil : before.map { fraction($0) },
+                        dimmed: after == nil)
         }
         .padding(compact ? Theme.Space.base : Theme.Space.pane)
-        .block(Theme.accent)
+        .block()
         .animation(reduceMotion ? nil : .smooth(duration: 0.7), value: after)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Prompt score")
@@ -335,22 +381,22 @@ struct ScoreMeter: View {
     }
 
     @ViewBuilder private var deltaText: some View {
-        if let d = delta { Text(d).font(Theme.Typo.callout.monospacedDigit()) }
+        if let d = delta { Text(d).font(Theme.Typo.callout.monospacedDigit()).foregroundStyle(Theme.muted) }
     }
 
     private var rings: some View {
         GeometryReader { geo in
             let d = min(geo.size.width, geo.size.height)
             ZStack(alignment: .bottom) {
-                Circle().strokeBorder(Color.primary, lineWidth: 1)
+                Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1)
                 if let b = before {
-                    Circle().strokeBorder(Color.primary, style: StrokeStyle(lineWidth: 1, dash: after == nil ? [] : [2, 3]))
+                    Circle().strokeBorder(Color.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: after == nil ? [] : [2, 3]))
                         .frame(width: d * fraction(b), height: d * fraction(b))
-                        .opacity(after == nil ? 0.45 : 1)
                 }
                 if let a = after {
-                    Circle().fill(Color.primary.opacity(0.12))
-                        .overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
+                    Circle().fill(Color.white.opacity(0.08))
+                        .overlay(Circle().strokeBorder(LinearGradient(gradient: Theme.heat, startPoint: .bottomLeading,
+                                                                      endPoint: .topTrailing), lineWidth: 3))
                         .frame(width: d * fraction(a), height: d * fraction(a))
                 }
             }
@@ -360,8 +406,8 @@ struct ScoreMeter: View {
 }
 
 #if DEBUG
-/// The kit catalog: every component, on the ground and on a block. `PreviewProvider` instead of
-/// `#Preview` so a Command Line Tools build (no Xcode macro plugins) still compiles.
+/// The kit catalog: every component on the glass ground. `PreviewProvider` instead of `#Preview` so a
+/// Command Line Tools build (no Xcode macro plugins) still compiles.
 struct KitCatalog_Previews: PreviewProvider {
     static var previews: some View {
         VStack(alignment: .leading, spacing: Theme.Space.base) {
@@ -371,33 +417,24 @@ struct KitCatalog_Previews: PreviewProvider {
                 Button("Primary") {}.buttonStyle(.kitProminent)
                 Toggle("Toggle", isOn: .constant(true)).toggleStyle(.kit)
                 ContextChip(title: "notes.md", icon: "doc.text") {}
+                KeyCap("1")
             }
-            VStack(alignment: .leading, spacing: Theme.Space.base) {
-                SectionHeader("Section")
+            KitSection("Section", footer: "A footnote under a hairline.") {
                 OptionRow(label: "Label") { Text("Value") }
                 TextField("", text: .constant("")).textFieldStyle(.roundedBorder)
                     .placeholder("Drawn placeholder", when: true)
-                HStack {
-                    Button("Button") {}.buttonStyle(.kit)
-                    Button("Primary") {}.buttonStyle(.kitProminent)
-                    Toggle("Toggle", isOn: .constant(true)).toggleStyle(.kit)
-                    ContextChip(title: "notes.md", icon: "doc.text") {}
-                }
+                KitSlider(value: .constant(0.4))
             }
-            .padding(Theme.Space.pane)
-            .block()
-            SectionHeader("Attention").padding(Theme.Space.pane).block(Theme.highlight)
-            DottedRule()
+            SectionHeader("Attention", icon: "exclamationmark.triangle").padding(Theme.Space.pane).block(Theme.highlight)
             ScoreMeter(before: nil, after: nil)
             ScoreMeter(before: 12, after: nil, isRunning: true)
             ScoreMeter(before: 12, after: 80)
             ScoreMeter(before: 12, after: 80, compact: true)
-            KitSlider(value: .constant(0.4))
         }
         .padding(Theme.Space.pane)
         .frame(width: 420)
-        .background(Theme.ground)
-        .preferredColorScheme(.light)
+        .background(GlassGround())
+        .preferredColorScheme(.dark)
     }
 }
 #endif
