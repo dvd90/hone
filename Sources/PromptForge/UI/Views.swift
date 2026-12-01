@@ -83,6 +83,7 @@ struct HistorySidebar: View {
 struct InputPane: View {
     @EnvironmentObject var state: AppState
     @State private var choosingFiles = false
+    @StateObject private var dictation = Dictation()
 
     private var isPrompt: Bool { state.selectedAction.kind == .promptEngineer }
 
@@ -107,6 +108,17 @@ struct InputPane: View {
                     .fixedSize()
                     Spacer()
                     Text("\(state.draft.count) chars").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                    Button {
+                        let base = state.draft   // dictation appends to what is already there
+                        dictation.toggle(onText: { state.draft = Dictation.merged(base, $0) },
+                                         onError: { state.errorMessage = $0 })
+                    } label: {
+                        Label(dictation.isRecording ? "Stop" : "Dictate", systemImage: dictation.isRecording ? "stop.fill" : "mic")
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(KitButtonStyle(kind: dictation.isRecording ? .on : .glass))
+                    .controlSize(.small)
+                    .help("Speak your text. Recognized on this Mac; no audio is saved or sent.")
                     Button("Paste") { state.pasteDraft() }.controlSize(.small)
                 }
 
@@ -163,6 +175,8 @@ struct InputPane: View {
             .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onDisappear { dictation.stop() }
+        .onChange(of: state.isRunning) { if state.isRunning { dictation.stop() } }
     }
 
     private var promptOptions: some View {

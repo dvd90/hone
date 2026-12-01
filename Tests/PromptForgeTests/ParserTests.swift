@@ -83,4 +83,11 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(KitSlider.fraction(of: 9, in: 0.5...2), 1)
         XCTAssertEqual(KitSlider.fraction(of: 1, in: 1...1), 0)
     }
+
+    func testDictationAppendsTheTranscriptToTheDraft() {
+        XCTAssertEqual(Dictation.merged("", "hello"), "hello")
+        XCTAssertEqual(Dictation.merged("Write a poem", "about rain"), "Write a poem about rain")
+        XCTAssertEqual(Dictation.merged("Line one\n", "line two"), "Line one\nline two")
+        XCTAssertEqual(Dictation.merged("kept", ""), "kept")
+    }
 }

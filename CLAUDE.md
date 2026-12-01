@@ -20,6 +20,7 @@ Releases: `scripts/make_dmg.sh` signs, notarizes (keychain profile `hone-notary`
 - Improve Prompt never leaves `{{PLACEHOLDERS}}` except at Production depth or with the Variables technique; it states assumptions and lists them under `<assumptions>`. Old history replies still have `<questions>`; `ForgeResult.followUps` covers both.
 - The quick panel sends only the selected profile, its own source app and its own Obsidian notes (`AppState.panelOptions`), never the main window's notes or files.
 - Obsidian notes (`Vault.swift`) are off until a vault is chosen. A run sends exactly the removable note chips on screen, never notes the user wasn't shown. Obsidian's Excluded files are never read, and notes go only to the chosen provider. History keeps their names, not their text: `recordHistory` passes the conversation through `Obsidian.redacted`.
+- Dictation (`Dictation` in `System/SystemIntegration.swift`) keeps `requiresOnDeviceRecognition = true`: speech is recognized on the Mac, never on Apple's servers, and no audio is stored. The microphone entitlement is in `Hone.entitlements`.
 - API keys live only in the Keychain (service `com.dvd90.PromptForge`). No telemetry, no new network destinations, no third-party packages without asking.
 - Do not change the bundle ID, history format or settings keys without a migration.
 - `ForgeResult.parse` runs on every streamed chunk, so it must stay tolerant of partial text.
