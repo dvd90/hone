@@ -332,6 +332,7 @@ gh release create v1.1.0 build/Hone-1.1.0.dmg --title "v1.1.0" --notes "…"
 - Context goes only to the provider you chose. Turn off the window-title capture in **Settings → Context**, and remove any chip before running. Obsidian notes are off until you choose a vault.
 - CLI calls run **without tools**, in a read-only or plan mode and an empty temp folder, so a model can't touch your files.
 - After capturing a selection with ⌘C, the app restores your clipboard (all types).
+- **Dictate** turns speech into text with macOS's on-device recognizer. Audio is never saved and never leaves your Mac.
 
 ---
 

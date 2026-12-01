@@ -14,6 +14,8 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSMicrophoneUsageDescription</key><string>Hone listens only while you dictate, to turn your speech into text on this Mac. No audio is saved or sent anywhere.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Hone turns your dictation into text on this Mac, using on-device speech recognition only.</string>
     <key>NSServices</key>
     <array>
         <dict>

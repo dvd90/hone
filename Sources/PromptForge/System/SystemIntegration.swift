@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
+import AVFoundation
 import Carbon.HIToolbox
+import Speech
 
 // MARK: - Global hotkey (Carbon; needs no special permission)
 
@@ -175,5 +177,73 @@ final class ServiceProvider: NSObject {
 
     @objc func quickActions(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         if let s = pboard.string(forType: .string) { onText?(s, nil) }
+    }
+}
+
+// MARK: - Dictation
+
+/// Dictation into the draft. Microphone audio goes only to Apple's on-device speech recognizer
+/// (`requiresOnDeviceRecognition`): nothing is saved and nothing leaves the Mac.
+final class Dictation: ObservableObject {
+    @Published private(set) var isRecording = false
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+
+    /// Starts, or stops if already recording. `onText` gets the whole transcript so far each time it
+    /// grows; `onError` says why dictation could not start. Both run on the main thread.
+    func toggle(onText: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+        if isRecording { stop(); return }
+        SFSpeechRecognizer.requestAuthorization { speech in
+            AVCaptureDevice.requestAccess(for: .audio) { microphone in
+                DispatchQueue.main.async {
+                    guard speech == .authorized, microphone else {
+                        onError("Dictation needs the microphone and speech recognition. Allow Hone under System Settings → Privacy & Security → Microphone and Speech Recognition.")
+                        return
+                    }
+                    self.start(onText: onText, onError: onError)
+                }
+            }
+        }
+    }
+
+    private func start(onText: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+        guard !isRecording else { return }
+        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+            onError("On-device dictation isn't available for your language yet. Turn on Dictation in System Settings → Keyboard so macOS downloads it.")
+            return
+        }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true   // never Apple's servers: no new network destination
+        request.shouldReportPartialResults = true
+        request.addsPunctuation = true
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0 else { onError("No microphone found."); return }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
+        do { try engine.start() } catch {
+            input.removeTap(onBus: 0)
+            onError("Could not start the microphone: \(error.localizedDescription)")
+            return
+        }
+        self.request = request
+        isRecording = true
+        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let text = result?.bestTranscription.formattedString, ended = error != nil || result?.isFinal == true
+            DispatchQueue.main.async {
+                guard let self, self.request === request else { return }   // a newer session took over
+                if let text { onText(text) }
+                if ended { self.stop(); self.request = nil; self.task = nil }
+            }
+        }
+    }
+
+    /// Stops the microphone. The recognizer still delivers its final transcript afterwards.
+    func stop() {
+        guard isRecording else { return }
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        request?.endAudio()
+        isRecording = false
     }
 }

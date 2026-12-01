@@ -30,3 +30,11 @@ extension KitSlider {
         return CGFloat(min(max((value - range.lowerBound) / span, 0), 1))
     }
 }
+
+extension Dictation {
+    /// The draft while dictating: what was there when recording started, then the transcript so far.
+    static func merged(_ base: String, _ spoken: String) -> String {
+        guard let last = base.last, !spoken.isEmpty else { return base + spoken }
+        return base + (last.isWhitespace ? "" : " ") + spoken
+    }
+}

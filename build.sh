@@ -28,8 +28,8 @@ SIGN_ID="${SIGN_ID:-$(cert "Developer ID Application")}"
 if [ "${1:-}" = "--install" ]; then SIGN_ID="${SIGN_ID:-$(cert "Apple Development")}"; fi
 SIGN_ID="${SIGN_ID:--}"
 case "$SIGN_ID" in "Developer ID"*) TIMESTAMP="--timestamp" ;; *) TIMESTAMP="--timestamp=none" ;; esac
-# Hardened runtime is required for notarization; the app needs no entitlements.
-codesign --force --options runtime "$TIMESTAMP" --sign "$SIGN_ID" "$APP"
+# Hardened runtime is required for notarization; the one entitlement is the microphone, for dictation.
+codesign --force --options runtime --entitlements Hone.entitlements "$TIMESTAMP" --sign "$SIGN_ID" "$APP"
 echo "Built: $APP (signed: $([ "$SIGN_ID" = "-" ] && echo ad-hoc || echo "$SIGN_ID"))"
 
 if [ "${1:-}" = "--install" ]; then
