@@ -46,20 +46,48 @@ enum SSE {
 }
 
 struct AnthropicProvider: LLMProvider {
+    static let defaultBaseURL = "https://api.anthropic.com"
+
     let apiKey: String
     let model: String
+    let baseURL: String
     var session: URLSession = .shared
 
+    init(apiKey: String, model: String, baseURL: String = Self.defaultBaseURL, session: URLSession = .shared) {
+        self.apiKey = apiKey
+        self.model = model
+        self.baseURL = baseURL
+        self.session = session
+    }
+
     func stream(system: String, messages: [ChatMessage], maxTokens: Int) -> AsyncThrowingStream<String, Error> {
-        SSE.stream(Self.request(apiKey: apiKey, model: model, system: system, messages: messages, maxTokens: maxTokens),
+        SSE.stream(Self.request(apiKey: apiKey, model: model, system: system, messages: messages, maxTokens: maxTokens, baseURL: baseURL),
                    session: session, extract: Self.extract)
     }
 
-    static func request(apiKey: String, model: String, system: String, messages: [ChatMessage], maxTokens: Int) -> URLRequest {
-        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+    static func endpointURL(from baseURL: String) -> URL {
+        var base = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        while base.hasSuffix("/") { base.removeLast() }
+        if base.isEmpty { base = defaultBaseURL }
+        let full: String
+        if base.hasSuffix("/v1/messages") {
+            full = base
+        } else if base.hasSuffix("/v1") {
+            full = base + "/messages"
+        } else {
+            full = base + "/v1/messages"
+        }
+        return URL(string: full) ?? URL(string: defaultBaseURL + "/v1/messages")!
+    }
+
+    static func request(apiKey: String, model: String, system: String, messages: [ChatMessage], maxTokens: Int,
+                        baseURL: String = defaultBaseURL) -> URLRequest {
+        var req = URLRequest(url: endpointURL(from: baseURL))
         req.httpMethod = "POST"
         req.timeoutInterval = 300
-        req.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        if !apiKey.isEmpty {
+            req.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        }
         req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         let body: [String: Any] = [

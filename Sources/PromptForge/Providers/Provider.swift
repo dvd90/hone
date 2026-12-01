@@ -61,6 +61,7 @@ struct ProviderSettings: Codable, Equatable {
     var claudeCodeModel = ""
     var codexModel = ""
     var geminiModel = ""
+    var anthropicBaseURL = AnthropicProvider.defaultBaseURL
     var anthropicModel = ModelPreset.defaultID
     var openAIBaseURL = "https://api.openai.com/v1"
     var openAIModel = ""
@@ -87,6 +88,7 @@ extension ProviderSettings {
         claudeCodeModel = c.decode(.claudeCodeModel, or: d.claudeCodeModel)
         codexModel = c.decode(.codexModel, or: d.codexModel)
         geminiModel = c.decode(.geminiModel, or: d.geminiModel)
+        anthropicBaseURL = c.decode(.anthropicBaseURL, or: d.anthropicBaseURL)
         anthropicModel = c.decode(.anthropicModel, or: d.anthropicModel)
         openAIBaseURL = c.decode(.openAIBaseURL, or: d.openAIBaseURL)
         openAIModel = c.decode(.openAIModel, or: d.openAIModel)
@@ -104,10 +106,13 @@ enum ProviderFactory {
         case .geminiCLI:
             return CLIProvider(tool: .gemini, model: s.geminiModel)
         case .anthropic:
-            guard let apiKey = key(.anthropic), !apiKey.isEmpty else {
+            let base = s.anthropicBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let effectiveBase = base.isEmpty ? AnthropicProvider.defaultBaseURL : base
+            let apiKey = key(.anthropic) ?? ""
+            if effectiveBase == AnthropicProvider.defaultBaseURL && apiKey.isEmpty {
                 throw ForgeError.config("Add your Anthropic API key in Settings → Provider.")
             }
-            return AnthropicProvider(apiKey: apiKey, model: s.anthropicModel)
+            return AnthropicProvider(apiKey: apiKey, model: s.anthropicModel, baseURL: effectiveBase)
         case .openAICompatible:
             guard !s.openAIModel.trimmingCharacters(in: .whitespaces).isEmpty else {
                 throw ForgeError.config("Set a model ID for the OpenAI-compatible provider in Settings → Provider.")

@@ -6,9 +6,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Universal binary (Apple silicon + Intel).
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/PromptForge"
+# Universal binary (Apple silicon + Intel) when full Xcode/xcbuild is present;
+# fall back to native single-arch build on Command Line Tools installs.
+if [ -x "/Library/Developer/SharedFrameworks/XCBuild.framework/Versions/A/Support/xcbuild" ] || xcode-select -p 2>/dev/null | grep -q '\.app/Contents/Developer'; then
+  swift build -c release --arch arm64 --arch x86_64
+  BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/PromptForge"
+else
+  swift build -c release
+  BIN="$(swift build -c release --show-bin-path)/PromptForge"
+fi
 APP="build/Hone.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

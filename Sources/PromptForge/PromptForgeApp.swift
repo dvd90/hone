@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         signal(SIGPIPE, SIG_IGN)
         NSApp.setActivationPolicy(.regular)
         AppState.shared.startSystemIntegration()
+        // Pre-warm login shell PATH lookup at launch so the first quick-panel run starts immediately.
+        Task.detached(priority: .utility) { _ = await ShellEnvironment.shared.load() }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -30,21 +32,22 @@ struct PromptForgeApp: App {
         Window("Hone", id: "main") {
             ContentView()
                 .environmentObject(state)
-                .frame(minWidth: 1000, minHeight: 640)
+                .frame(minWidth: 420, minHeight: 460)
         }
+        .defaultSize(width: 460, height: 520)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New") { state.reset() }.keyboardShortcut("n")
+                Button("新建") { state.reset() }.keyboardShortcut("n")
             }
-            CommandMenu("Actions") {
-                Button("Run \(state.selectedAction.name)") { state.run() }
+            CommandMenu("操作") {
+                Button("运行「\(state.selectedAction.zhName)」") { state.run() }
                     .keyboardShortcut(.return)
                     .disabled(state.isRunning)
-                Button("Stop") { state.cancel() }
+                Button("停止") { state.cancel() }
                     .keyboardShortcut(".")
                     .disabled(!state.isRunning)
                 Divider()
-                Button("Quick Actions on Clipboard") { state.quickActionsOnClipboard() }
+                Button("对剪贴板执行快捷操作") { state.quickActionsOnClipboard() }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
             }
         }
@@ -76,16 +79,17 @@ struct MenuBarContent: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        Button("Quick Actions on Selection (\(state.hotKey.label))") {
+        Button("对选中文字执行快捷操作（\(state.hotKey.zhLabel)）") {
             Task { await state.quickPanel.presentFromSelection() }
         }
         .disabled(state.hotKey == .off && !SelectionBridge.isTrusted)
-        Button("Quick Actions on Clipboard") { state.quickActionsOnClipboard() }
+        Button("对剪贴板执行快捷操作") { state.quickActionsOnClipboard() }
         Divider()
-        Text("Provider: \(state.providerSettings.kind.shortLabel)")
-        Button("Open Hone") { state.showMainWindow() }
-        SettingsLink { Text("Settings…") }
+        Text("Hone \(AppVersion.current.full)")
+        Text("当前服务：\(state.providerSettings.kind.zhShortLabel)")
+        Button("打开 Hone") { state.showMainWindow() }
+        SettingsLink { Text("设置…") }
         Divider()
-        Button("Quit Hone") { NSApp.terminate(nil) }
+        Button("退出 Hone") { NSApp.terminate(nil) }
     }
 }

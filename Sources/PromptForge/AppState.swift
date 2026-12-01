@@ -36,6 +36,12 @@ final class AppState: ObservableObject {
     @Published var providerSettings: ProviderSettings { didSet { providerSettings.save(to: defaults) } }
     @Published var customActions: [AIAction] { didSet { saveJSON(customActions, "customActions") } }
     @Published var hiddenActionIDs: Set<String> { didSet { saveJSON(hiddenActionIDs, "hiddenActionIDs") } }
+    /// Local usage frequency counts per action ID, used to sort the quick panel list.
+    @Published var actionUsageCounts: [String: Int] { didSet { saveJSON(actionUsageCounts, "actionUsageCounts.v1") } }
+    /// Optional user-defined priority order of action IDs; empty = automatic frequency/recency sorting.
+    @Published var customActionOrder: [String] { didSet { saveJSON(customActionOrder, "customActionOrder.v1") } }
+    /// Independent background color, opacity, blur and performance settings for main window & quick panel.
+    @Published var appearance: AppearanceSettings { didSet { saveJSON(appearance, "appearanceSettings.v1") } }
     @Published var hotKey: HotKeyPreset { didSet { defaults.set(hotKey.rawValue, forKey: "hotKey"); applyHotKey() } }
     @Published var contextProfiles: [ContextProfile] { didSet { saveJSON(contextProfiles, "contextProfiles.v1") } }
     /// The profile used for Improve Prompt, in the main window and the quick panel alike; nil = none.
@@ -74,6 +80,9 @@ final class AppState: ObservableObject {
         providerSettings = ProviderSettings.load(from: defaults)
         customActions = Self.loadJSON("customActions", from: defaults) ?? []
         hiddenActionIDs = Self.loadJSON("hiddenActionIDs", from: defaults) ?? []
+        actionUsageCounts = Self.loadJSON("actionUsageCounts.v1", from: defaults) ?? [:]
+        customActionOrder = Self.loadJSON("customActionOrder.v1", from: defaults) ?? []
+        appearance = Self.loadJSON("appearanceSettings.v1", from: defaults) ?? .default
         hotKey = defaults.string(forKey: "hotKey").flatMap(HotKeyPreset.init(rawValue:)) ?? .ctrlOptSpace
         contextProfiles = Self.loadJSON("contextProfiles.v1", from: defaults) ?? []
         contextProfileID = defaults.string(forKey: "contextProfileID").flatMap(UUID.init(uuidString:))
@@ -88,6 +97,14 @@ final class AppState: ObservableObject {
 
     var allActions: [AIAction] { AIAction.builtIns + customActions }
     var actions: [AIAction] { allActions.filter { !hiddenActionIDs.contains($0.id) } }
+    /// Visible actions ranked by user-defined priority order (if set), otherwise by frequency/recency.
+    var quickPanelActions: [AIAction] {
+        QuickPanelLogic.rankedActions(actions, usageCounts: actionUsageCounts, history: history, customOrder: customActionOrder)
+    }
+    /// All actions (including hidden) in the current priority order, for Settings → Actions reordering.
+    var orderedAllActions: [AIAction] {
+        QuickPanelLogic.rankedActions(allActions, usageCounts: actionUsageCounts, history: history, customOrder: customActionOrder)
+    }
     var selectedAction: AIAction { allActions.first { $0.id == selectedActionID } ?? .improvePrompt }
     var selectedProfile: ContextProfile? { contextProfiles.first { $0.id == contextProfileID } }
 
@@ -111,11 +128,18 @@ final class AppState: ObservableObject {
     func run() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isRunning else { return }
+        recordActionUsage(selectedAction.id)
         conversation = [ActionEngine.firstMessage(action: selectedAction, text: text, options: promptOptions)]
         currentID = nil
         answers = [:]
         feedback = ""
         execute(rollback: nil)
+    }
+
+    /// Increments the local usage counter for an action (called only when the user actually chooses/runs it).
+    func recordActionUsage(_ actionID: String) {
+        guard !actionID.isEmpty else { return }
+        actionUsageCounts[actionID, default: 0] += 1
     }
 
     func refine() {
@@ -277,10 +301,35 @@ final class AppState: ObservableObject {
 
     func deleteCustomAction(_ a: AIAction) {
         customActions.removeAll { $0.id == a.id }
+        customActionOrder.removeAll { $0 == a.id }
         if selectedActionID == a.id {
             selectedActionID = AIAction.improvePrompt.id
             clearOutput()   // its output would otherwise be shown as a prompt report
         }
+    }
+
+    func moveAction(id: String, by delta: Int) {
+        let base = orderedAllActions.map(\.id)
+        customActionOrder = QuickPanelLogic.reordered(base, moving: id, by: delta)
+    }
+
+    func moveActions(from source: IndexSet, to destination: Int) {
+        var ids = orderedAllActions.map(\.id)
+        ids.move(fromOffsets: source, toOffset: destination)
+        customActionOrder = ids
+    }
+
+    func pinActionToTop(id: String) {
+        let base = orderedAllActions.map(\.id)
+        customActionOrder = QuickPanelLogic.pinnedToTop(base, id: id)
+    }
+
+    func resetActionOrder() {
+        customActionOrder = []
+    }
+
+    func resetAppearance() {
+        appearance = .default
     }
 
     // MARK: History

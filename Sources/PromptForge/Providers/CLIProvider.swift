@@ -37,8 +37,19 @@ struct CLIProvider: LLMProvider {
             let process = Process()
             let task = Task.detached(priority: .userInitiated) {
                 do {
-                    let env: [String: String]
-                    if let environment { env = environment } else { env = await ShellEnvironment.shared.load() }
+                    var env: [String: String]
+                    if let environment {
+                        env = environment
+                    } else {
+                        env = await ShellEnvironment.shared.load()
+                        if tool == .claude {
+                            // Merge ANTHROPIC_* env vars from ~/.claude/settings.json so local gateways (e.g. magpie)
+                            // work even with `--setting-sources ""` keeping personal skills/MCP isolated.
+                            for (k, v) in Self.claudeGatewayEnv() where env[k] == nil {
+                                env[k] = v
+                            }
+                        }
+                    }
                     guard let exe = ShellEnvironment.find(tool.rawValue, in: env) else {
                         throw ForgeError.config("Couldn't find the `\(tool.rawValue)` command. Install \(tool.displayName) or pick another provider in Settings.")
                     }
@@ -143,7 +154,9 @@ struct CLIProvider: LLMProvider {
                     "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
             if !model.isEmpty { args += ["--model", model] }
         case .codex:
-            args = ["exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never", "-o", outFile?.path ?? ""]
+            // Low reasoning effort keeps quick-panel & interactive rewrites fast (3-5x lower latency).
+            args = ["exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
+                    "--color", "never", "-c", "model_reasoning_effort=\"low\"", "-o", outFile?.path ?? ""]
             if !model.isEmpty { args += ["-m", model] }
             args.append("-")
         case .gemini:
@@ -175,6 +188,20 @@ struct CLIProvider: LLMProvider {
         default:
             return .other
         }
+    }
+
+    /// Reads `ANTHROPIC_*` environment overrides from `~/.claude/settings.json` (used by local gateways like magpie).
+    static func claudeGatewayEnv(
+        settingsURL: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
+    ) -> [String: String] {
+        guard let data = try? Data(contentsOf: settingsURL),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let env = root["env"] as? [String: Any] else { return [:] }
+        var out: [String: String] = [:]
+        for (k, v) in env where k.hasPrefix("ANTHROPIC_") {
+            if let s = v as? String, !s.isEmpty { out[k] = s }
+        }
+        return out
     }
 
     /// Reads a pipe to EOF on a GCD thread and resumes asynchronously.

@@ -5,30 +5,112 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.openWindow) private var openWindow
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
+
+    /// Right-hand output pane stays collapsed until the user runs an action or opens a history item.
+    private var showsOutput: Bool {
+        state.isRunning || !state.raw.isEmpty || state.errorMessage != nil
+    }
+
+    private var showsSidebar: Bool {
+        columnVisibility != .detailOnly
+    }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             HistorySidebar()
-                .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
         } detail: {
-            // Sidebar + both minimum widths stay within the window's 1000 pt minimum.
-            HSplitView {
-                InputPane().frame(minWidth: 340, idealWidth: 420)
-                OutputPane().frame(minWidth: 400)
+            Group {
+                if showsOutput {
+                    HSplitView {
+                        InputPane().frame(minWidth: 320, idealWidth: 400)
+                        OutputPane().frame(minWidth: 380)
+                    }
+                } else {
+                    InputPane().frame(minWidth: 300, maxWidth: .infinity)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // The pane ground runs up under a transparent toolbar over the detail column only,
-            // so the native sidebar keeps its full height.
-            .background(Theme.ground)
+            // Independent customizable main-window background (deep near-black by default).
+            .background(
+                SurfaceBackground(style: state.appearance.mainWindow,
+                                  highPerformanceMode: state.appearance.highPerformanceMode,
+                                  material: .underWindowBackground)
+                    .ignoresSafeArea()
+            )
             .toolbarBackground(.hidden, for: .windowToolbar)
         }
+        .navigationSplitViewStyle(.balanced)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { state.reset() } label: { Label("New", systemImage: "square.and.pencil") }
-                    .help("New (⌘N)")
+                Button { state.reset() } label: { Label("新建", systemImage: "square.and.pencil") }
+                    .help("新建（⌘N）")
             }
         }
-        .onAppear { state.openMainWindow = { openWindow(id: "main") } }
+        .onAppear {
+            state.openMainWindow = { openWindow(id: "main") }
+            applyMainWindowAppearance()
+            if !showsOutput { snapCompactInitialWindowIfNeeded() }
+        }
+        .onChange(of: showsOutput) {
+            resizeMainWindow(animate: true)
+        }
+        .onChange(of: showsSidebar) {
+            // Apply immediately without animation so NSSplitView lays out the sidebar at full width
+            // instead of sliding it partially off the left edge when expanding from a narrow window.
+            resizeMainWindow(animate: false)
+        }
+        .onChange(of: state.appearance) {
+            applyMainWindowAppearance()
+        }
+    }
+
+    private func applyMainWindowAppearance() {
+        DispatchQueue.main.async {
+            guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
+            let style = state.appearance.mainWindow
+            let needsTransparency = style.clampedOpacity < 0.995 || (style.useBlur && !state.appearance.highPerformanceMode)
+            window.isOpaque = !needsTransparency
+            window.backgroundColor = needsTransparency ? .clear : NSColor(Color(hex: style.colorHex))
+        }
+    }
+
+    /// Avoids macOS restoring a stale oversized window when launching with no active output.
+    private func snapCompactInitialWindowIfNeeded() {
+        DispatchQueue.main.async {
+            guard let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible }),
+                  !showsSidebar, window.frame.width > 640 else { return }
+            var frame = window.frame
+            frame.size = NSSize(width: 460, height: min(frame.height, 540))
+            window.setFrame(frame, display: true, animate: false)
+        }
+    }
+
+    /// Keeps the main window wide enough for whichever panes (sidebar + input + output) are visible,
+    /// running asynchronously outside AppKit's display cycle.
+    private func resizeMainWindow(animate: Bool) {
+        let sidebar = showsSidebar
+        let output = showsOutput
+        DispatchQueue.main.async {
+            guard let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible }) else { return }
+            let screenFrame = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let desiredWidth: CGFloat
+            switch (sidebar, output) {
+            case (false, false): desiredWidth = 460
+            case (true, false):  desiredWidth = 720
+            case (false, true):  desiredWidth = 920
+            case (true, true):   desiredWidth = 1160
+            }
+            let targetWidth = min(desiredWidth, screenFrame.width - 24)
+            var frame = window.frame
+            guard abs(targetWidth - frame.width) >= 12 else { return }
+            frame.size.width = targetWidth
+            if frame.maxX > screenFrame.maxX - 12 {
+                frame.origin.x = max(screenFrame.minX + 12, screenFrame.maxX - frame.size.width - 12)
+            }
+            window.setFrame(frame, display: true, animate: animate)
+        }
     }
 }
 
@@ -45,15 +127,15 @@ struct HistorySidebar: View {
                     state.open(item)
                 }
             })) {
-            Section("History") {
+            Section("历史记录") {
                 ForEach(state.history) { item in
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(item.title).lineLimit(2).font(.body.weight(.medium))
+                        Text(item.zhTitle).lineLimit(2).font(.body.weight(.medium))
                         HStack(spacing: 4) {
                             if let r = item.result, let b = r.scoreBefore, let a = r.scoreAfter {
                                 Text("\(b)→\(a)").monospacedDigit().fixedSize()
                             } else {
-                                Text(item.actionName).lineLimit(1)
+                                Text(item.zhActionName).lineLimit(1)
                             }
                             Spacer(minLength: 6)
                             Text(item.date.formatted(.relative(presentation: .named, unitsStyle: .narrow)))
@@ -65,14 +147,28 @@ struct HistorySidebar: View {
                     .padding(.vertical, 3)
                     .tag(item.id)
                     .contextMenu {
-                        Button("Copy result") { state.copy(item.output) }
-                        Button("Delete", role: .destructive) { state.delete(item) }
+                        Button("复制结果") { state.copy(item.output) }
+                        Button("删除", role: .destructive) { state.delete(item) }
                     }
                 }
             }
         }
         .overlay {
-            if state.history.isEmpty { ContentUnavailableView("No history yet", systemImage: "clock") }
+            if state.history.isEmpty { ContentUnavailableView("暂无历史记录", systemImage: "clock") }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                Divider()
+                HStack {
+                    Text("Hone \(AppVersion.current.full)")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.muted)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+            }
+            .background(.bar)
         }
     }
 }
@@ -99,14 +195,14 @@ struct InputPane: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
-                    Picker("Action", selection: actionSelection) {
-                        ForEach(state.actions) { a in Label(a.name, systemImage: a.icon).tag(a.id) }
+                    Picker("动作", selection: actionSelection) {
+                        ForEach(state.actions) { a in Label(a.zhName, systemImage: a.icon).tag(a.id) }
                     }
                     .labelsHidden()
                     .fixedSize()
                     Spacer()
-                    Text("\(state.draft.count) chars").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                    Button("Paste") { state.pasteDraft() }.controlSize(.small)
+                    Text("\(state.draft.count) 字").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                    Button("粘贴") { state.pasteDraft() }.controlSize(.small)
                 }
 
                 ZStack(alignment: .topLeading) {
@@ -115,7 +211,7 @@ struct InputPane: View {
                         .scrollContentBackground(.hidden)
                         .padding(8)
                     if state.draft.isEmpty {
-                        Text(isPrompt ? "Paste or type a prompt to improve…" : "Paste or type the text to work on…")
+                        Text(isPrompt ? "粘贴或输入需要优化的提示词…" : "粘贴或输入需要处理的文本…")
                             .font(isPrompt ? .system(.body, design: .monospaced) : .body)
                             .foregroundStyle(Theme.muted)
                             .padding(.horizontal, 13)
@@ -125,70 +221,69 @@ struct InputPane: View {
                     }
                 }
                 .field(Theme.inputFill)
-                .frame(minHeight: 160, maxHeight: .infinity)
+                .frame(minHeight: 110, maxHeight: .infinity)
             }
-            .padding(16)
+            .padding(12)
 
             Divider()
             Group {
                 if isPrompt { promptOptions }
                 else {
-                    Text(state.selectedAction.instruction)
+                    Text(state.selectedAction.zhDescription)
                         .font(.callout).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(16)
+            .padding(12)
 
             Divider()
             HStack(spacing: 10) {
                 if state.isRunning {
                     ProgressView().controlSize(.small)
-                    Button("Stop") { state.cancel() }
+                    Button("停止") { state.cancel() }
                 }
-                Text(state.providerSettings.kind.shortLabel).font(.caption).foregroundStyle(Theme.muted)
+                Text(state.providerSettings.kind.zhShortLabel).font(.caption).foregroundStyle(Theme.muted)
                 Spacer()
                 Button { state.run() } label: {
-                    Label(isPrompt ? "Improve prompt" : state.selectedAction.name, systemImage: state.selectedAction.icon)
+                    Label(isPrompt ? "优化提示词" : state.selectedAction.zhName, systemImage: state.selectedAction.icon)
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .help("Run (⌘↩)")
+                .controlSize(.regular)
+                .help("运行（⌘↩）")
                 .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isRunning)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.ground)
     }
 
     private var promptOptions: some View {
         VStack(alignment: .leading, spacing: 12) {
             contextSection
-            OptionRow(label: "Target") {
-                Picker("Target", selection: $state.target) {
-                    ForEach(TargetModel.allCases) { Text($0.rawValue).tag($0) }
+            OptionRow(label: "目标模型") {
+                Picker("目标模型", selection: $state.target) {
+                    ForEach(TargetModel.allCases) { Text($0.zhName).tag($0) }
                 }
                 .labelsHidden()
                 .frame(width: 170)
             }
-            OptionRow(label: "Depth") {
-                Picker("Depth", selection: $state.depth) {
-                    ForEach(Depth.allCases) { Text($0.rawValue).tag($0) }
+            OptionRow(label: "优化深度") {
+                Picker("优化深度", selection: $state.depth) {
+                    ForEach(Depth.allCases) { Text($0.zhName).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
             }
             VStack(alignment: .leading, spacing: 8) {
-                OptionRow(label: "Techniques") {
+                OptionRow(label: "提示技巧") {
                     if state.techniques.isEmpty {
-                        Text("Auto").font(.callout).foregroundStyle(Theme.muted)
+                        Text("自动").font(.callout).foregroundStyle(Theme.muted)
                     } else {
-                        Button("Clear \(state.techniques.count)") { state.techniques.removeAll() }
+                        Button("清空（\(state.techniques.count)）") { state.techniques.removeAll() }
                             .buttonStyle(.link).controlSize(.small)
                     }
                 }
@@ -197,12 +292,12 @@ struct InputPane: View {
                         Toggle(isOn: Binding(
                             get: { state.techniques.contains(t) },
                             set: { on in if on { state.techniques.insert(t) } else { state.techniques.remove(t) } })) {
-                            Label(t.rawValue, systemImage: t.icon)
+                            Label(t.zhName, systemImage: t.icon)
                         }
                         .toggleStyle(.button)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
-                        .help(t.instruction)
+                        .help(t.zhInstruction)
                     }
                 }
             }
@@ -215,30 +310,30 @@ extension InputPane {
     var contextSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("Context").foregroundStyle(Theme.muted)
+                Text("上下文").foregroundStyle(Theme.muted)
                 Spacer(minLength: 12)
                 if state.contextProfiles.isEmpty {
-                    SettingsLink { Text("Add profile…") }
+                    SettingsLink { Text("添加配置…") }
                         .buttonStyle(.link).controlSize(.small)
-                        .help("Save reusable notes about you or a project in Settings → Context")
+                        .help("在「设置 → 上下文」中保存可复用的个人或项目背景说明")
                 } else {
-                    Picker("Context profile", selection: $state.contextProfileID) {
-                        Text("No profile").tag(UUID?.none)
+                    Picker("上下文配置", selection: $state.contextProfileID) {
+                        Text("不使用配置").tag(UUID?.none)
                         ForEach(state.contextProfiles) { Text($0.name).tag(Optional($0.id)) }
                     }
                     .labelsHidden()
                     .frame(maxWidth: 170)
-                    .help("Saved notes about you or a project, sent with every Improve Prompt run")
+                    .help("每次优化提示词时自动附带的个人或项目背景")
                 }
                 Button { choosingFiles = true } label: { Image(systemName: "paperclip") }
-                    .help("Attach text files (or drop them here)")
-                    .accessibilityLabel("Attach files")
+                    .help("添加文本文件附件（或直接拖放到此处）")
+                    .accessibilityLabel("添加附件")
             }
-            TextField("Context", text: $state.notes, prompt: Text(""), axis: .vertical)
+            TextField("上下文", text: $state.notes, prompt: Text(""), axis: .vertical)
                 .lineLimit(1...6)
                 .textFieldStyle(.roundedBorder)
-                .placeholder("Project, audience, constraints, examples…", when: state.notes.isEmpty)
-                .accessibilityHint("Facts about your situation for this run: project, audience, constraints, examples")
+                .placeholder("补充项目背景、目标读者、限制条件或示例…", when: state.notes.isEmpty)
+                .accessibilityHint("本次运行的补充背景：项目、受众、约束条件或示例")
             if !state.sourceApp.isEmpty || !state.attachments.isEmpty || !state.vaultNotes.isEmpty {
                 FlowLayout(spacing: 6) {
                     if !state.sourceApp.isEmpty {
@@ -282,7 +377,7 @@ struct ContextChip: View {
             Button(action: onRemove) { Image(systemName: "xmark.circle.fill") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(Theme.muted)
-                .accessibilityLabel("Remove \(title)")
+                .accessibilityLabel("移除 \(title)")
         }
         .font(.caption)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -307,7 +402,6 @@ struct FlowLayout: Layout {
             view.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
         }
     }
-
 }
 
 // MARK: - Output
@@ -318,8 +412,8 @@ struct OutputPane: View {
     var body: some View {
         Group {
             if state.raw.isEmpty && !state.isRunning && state.errorMessage == nil {
-                ContentUnavailableView("Nothing yet", systemImage: state.selectedAction.icon,
-                                       description: Text("Write or paste text on the left, then press ⌘↩.\nTip: select text in any app and press \(state.hotKey.label)."))
+                ContentUnavailableView("暂无内容", systemImage: state.selectedAction.icon,
+                                       description: Text("在左侧输入或粘贴文字后按 ⌘↩ 开始运行。\n提示：在任意应用中选中文字并按 \(state.hotKey.zhLabel) 即可呼出快捷面板。"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -329,7 +423,7 @@ struct OutputPane: View {
                             if state.selectedAction.kind == .promptEngineer {
                                 PromptReport(r: state.result ?? .empty)
                             } else {
-                                OutputBlock(title: state.selectedAction.name, text: state.output, monospaced: false)
+                                OutputBlock(title: state.selectedAction.zhName, text: state.output, monospaced: false)
                             }
                         }
                         if !state.isRunning && !state.output.isEmpty {
@@ -377,18 +471,18 @@ struct PromptReport: View {
     var body: some View {
         ScoreMeter(before: r.scoreBefore, after: r.scoreAfter, isRunning: state.isRunning)
         SectionRule()
-        OutputBlock(title: "Improved prompt", text: r.improvedPrompt, monospaced: true)
+        OutputBlock(title: "优化后的提示词", text: r.improvedPrompt, monospaced: true)
         if !r.followUps.isEmpty && !state.isRunning {
             SectionRule()
             QuestionsSection(r: r)
         }
         if !r.diagnosis.isEmpty {
             SectionRule()
-            BulletSection(title: "What held it back", items: r.diagnosis)
+            BulletSection(title: "原有问题诊断", items: r.diagnosis)
         }
         if !r.changes.isEmpty {
             SectionRule()
-            BulletSection(title: "What changed", items: r.changes)
+            BulletSection(title: "改动说明", items: r.changes)
         }
     }
 }
@@ -405,12 +499,12 @@ struct OutputBlock: View {
                 Text(title).font(.headline)
                 if state.isRunning && state.selectedAction.kind != .promptEngineer { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Use as input") { state.useOutputAsDraft() }
+                Button("作为输入") { state.useOutputAsDraft() }
                     .buttonStyle(.borderless)
                     .foregroundStyle(Theme.muted)
                     .disabled(text.isEmpty || state.isRunning)
                 Button { state.copy(text) } label: {
-                    Label(state.justCopied ? "Copied" : "Copy", systemImage: state.justCopied ? "checkmark" : "doc.on.doc")
+                    Label(state.justCopied ? "已复制" : "复制", systemImage: state.justCopied ? "checkmark" : "doc.on.doc")
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.borderedProminent)
@@ -433,13 +527,13 @@ struct RefineBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Refine").font(.headline)
+            Text("继续微调").font(.headline)
             HStack {
-                TextField("Refine", text: $state.feedback, prompt: Text(""))
+                TextField("继续微调", text: $state.feedback, prompt: Text(""))
                     .textFieldStyle(.roundedBorder)
-                    .placeholder("e.g. “shorter”, “return JSON”, “more formal”", when: state.feedback.isEmpty)
+                    .placeholder("例如：“更简短”、“输出 JSON”、“语气更正式”", when: state.feedback.isEmpty)
                     .onSubmit { state.refine() }
-                Button("Refine") { state.refine() }
+                Button("微调") { state.refine() }
                     .disabled(state.feedback.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -474,24 +568,24 @@ struct QuestionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(correcting ? "Assumptions" : "Questions that would sharpen it").font(.headline)
+            Text(correcting ? "默认假设" : "可进一步明确的问题").font(.headline)
             if correcting {
-                Text("The prompt above assumes these. Correct any that are wrong and re-run.")
+                Text("上方提示词基于以下假设生成，如有不符可直接纠正并重新运行。")
                     .font(.callout).foregroundStyle(Theme.muted)
             }
             ForEach(r.followUps, id: \.self) { q in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(q).fixedSize(horizontal: false, vertical: true)
-                    TextField(correcting ? "Correction" : "Answer", text: Binding(
+                    TextField(correcting ? "纠正说明" : "你的回答", text: Binding(
                         get: { state.answers[q, default: ""] },
                         set: { state.answers[q] = $0 }), prompt: Text(""))
                         .textFieldStyle(.roundedBorder)
-                        .placeholder(correcting ? "Correction (optional)" : "Your answer (optional)",
+                        .placeholder(correcting ? "纠正说明（可选）" : "你的回答（可选）",
                                      when: state.answers[q, default: ""].isEmpty)
-                        .accessibilityLabel(correcting ? "Correction for: \(q)" : "Answer to: \(q)")
+                        .accessibilityLabel(correcting ? "纠正假设：\(q)" : "回答问题：\(q)")
                 }
             }
-            Button(correcting ? "Re-run with corrections" : "Re-run with answers") { state.submitAnswers() }
+            Button(correcting ? "按纠正内容重新生成" : "结合回答重新生成") { state.submitAnswers() }
                 .disabled(state.answers.values.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
         }
     }

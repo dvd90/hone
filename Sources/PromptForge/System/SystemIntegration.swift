@@ -124,15 +124,33 @@ enum SelectionBridge {
         return (selected, true)
     }
 
-    /// Puts text on the clipboard, re-activates the source app and sends ⌘V.
+    /// Puts text on the clipboard, re-activates the source app and sends ⌘V to replace its selection.
     @MainActor
     static func paste(_ text: String, into app: NSRunningApplication?) async {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
-        guard isTrusted else { return }
-        app?.activate()
-        try? await Task.sleep(for: .milliseconds(220))
+        guard isTrusted,
+              let app,
+              !app.isTerminated,
+              app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
+
+        let targetPID = app.processIdentifier
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier != targetPID {
+            if NSApp.isActive {
+                NSApp.yieldActivation(to: app)
+            }
+            app.activate()
+        }
+
+        // Wait until the original app is actually frontmost so ⌘V never lands in Hone's main window.
+        for _ in 0..<30 {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID { break }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return }
+
+        try? await Task.sleep(for: .milliseconds(100))
         postKey(CGKeyCode(kVK_ANSI_V), flags: .maskCommand)
     }
 
@@ -169,11 +187,19 @@ enum SelectionBridge {
 final class ServiceProvider: NSObject {
     var onText: ((_ text: String, _ actionID: String?) -> Void)?
 
+    private func extractText(from pboard: NSPasteboard) -> String? {
+        if let s = pboard.string(forType: .string), !s.isEmpty { return s }
+        if let list = pboard.readObjects(forClasses: [NSString.self]) as? [String], let first = list.first, !first.isEmpty {
+            return first
+        }
+        return nil
+    }
+
     @objc func improvePrompt(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
-        if let s = pboard.string(forType: .string) { onText?(s, AIAction.improvePrompt.id) }
+        if let s = extractText(from: pboard) { onText?(s, AIAction.improvePrompt.id) }
     }
 
     @objc func quickActions(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
-        if let s = pboard.string(forType: .string) { onText?(s, nil) }
+        if let s = extractText(from: pboard) { onText?(s, nil) }
     }
 }

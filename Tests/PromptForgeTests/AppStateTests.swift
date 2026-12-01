@@ -543,6 +543,24 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(sent.contains("<corrections>\nAssumed: Tests use XCTest\nActually: Swift Testing\n</corrections>"))
         XCTAssertFalse(sent.contains("macOS 14"))
     }
+
+    func testQuickPanelActionsRankByUsageCountWithRecencyFallback() async {
+        let s = makeState()
+        // No usage counts yet: falls back to most recent history timestamp.
+        s.recordHistory(action: AIAction.builtIns.first { $0.id == "summarize" }!, draft: "a", raw: "r", conversation: [])
+        XCTAssertEqual(s.quickPanelActions.first?.id, "summarize")
+
+        // Recording usage persists and takes priority over recency.
+        s.recordActionUsage("")                          // empty id ignored
+        s.recordActionUsage("proofread")
+        s.recordActionUsage("proofread")
+        s.recordActionUsage("concise")
+        XCTAssertEqual(Array(s.quickPanelActions.prefix(2).map(\.id)), ["proofread", "concise"])
+
+        let reloaded = makeState()
+        XCTAssertEqual(reloaded.actionUsageCounts, ["proofread": 2, "concise": 1])
+        XCTAssertEqual(Array(reloaded.quickPanelActions.prefix(2).map(\.id)), ["proofread", "concise"])
+    }
 }
 
 /// A provider that replays a scripted reply and records the messages it was sent.

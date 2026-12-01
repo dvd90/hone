@@ -29,10 +29,11 @@ final class PersistenceTests: XCTestCase {
         var full = ProviderSettings()
         full.kind = .openAICompatible
         full.claudeCodeModel = "opus"; full.codexModel = "o5"; full.geminiModel = "pro"
+        full.anthropicBaseURL = "http://127.0.0.1:3425"
         full.anthropicModel = "claude-opus-5-5"; full.openAIBaseURL = "http://localhost:1234/v1"; full.openAIModel = "llama"
         XCTAssertEqual(try JSONDecoder().decode(ProviderSettings.self, from: JSONEncoder().encode(full)), full)
         // Tripwire: a new stored property needs a line in init(from:) and a non-default value above.
-        XCTAssertEqual(Mirror(reflecting: full).children.count, 7)
+        XCTAssertEqual(Mirror(reflecting: full).children.count, 8)
     }
 
     func testCustomActionsKeepKnownFields() throws {
