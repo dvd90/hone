@@ -176,6 +176,11 @@ final class QuickPanelController: ObservableObject {
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             p.standardWindowButton(.miniaturizeButton)?.isHidden = true
             p.standardWindowButton(.zoomButton)?.isHidden = true
+            // A floating glass HUD: no window buttons (Esc closes), nothing opaque behind the blur.
+            p.standardWindowButton(.closeButton)?.isHidden = true
+            p.isOpaque = false
+            p.backgroundColor = .clear
+            p.animationBehavior = .utilityWindow
             let host = NSHostingController(rootView: QuickPanelView(c: self).environmentObject(state))
             host.sizingOptions = [.preferredContentSize]
             host.safeAreaRegions = []   // lay out under the transparent title bar; the header shares its row
@@ -206,25 +211,24 @@ struct QuickPanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Shares the title bar row with the close button instead of leaving an empty band above.
             HStack(spacing: 7) {
-                Circle().fill(Theme.dot).frame(width: 8, height: 8)
-                Text("Hone").font(.headline)
+                BrandMark()
                 Spacer()
                 Text(state.providerSettings.kind.shortLabel).font(.caption).foregroundStyle(Theme.muted)
+                    .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
+                    .background(Color.white.opacity(0.1), in: Capsule())
             }
-            .padding(.leading, 18)
-            .frame(height: 20)
 
-            Text(c.sourceText.isEmpty ? "No text found. Select text in any app (or copy it), then press the hotkey." : c.sourceText)
-                .lineLimit(c.phase == .choosing ? 4 : 2)
-                .font(.callout)
-                .foregroundStyle(Theme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .field(Theme.inputFill)
-
-            Divider().padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                SectionHeader("Selected text", icon: "text.cursor")
+                Text(c.sourceText.isEmpty ? "No text found. Select text in any app (or copy it), then press the hotkey." : c.sourceText)
+                    .lineLimit(c.phase == .choosing ? 4 : 2)
+                    .font(.callout)
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(Theme.Space.base)
+            .block()
 
             switch c.phase {
             case .choosing:
@@ -233,36 +237,39 @@ struct QuickPanelView: View {
                 resultView
             }
         }
-        .padding([.horizontal, .bottom], 14)
-        .padding(.top, 4)
+        .padding(Theme.Space.pane)
         .frame(width: 560)
-        .background(Theme.ground)
+        .buttonStyle(.kit)
+        .background(GlassGround())
         .background(Button("") { c.close() }.keyboardShortcut(.cancelAction).opacity(0))
         .motion(c.phase)
     }
 
     private var chooser: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Space.tight) {
+            SectionHeader("Actions", icon: "wand.and.stars")
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(state.actions.enumerated()), id: \.element.id) { i, a in
                     Button { c.run(a) } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: a.icon).frame(width: 16)
+                        HStack(spacing: Theme.Space.tight) {
+                            Image(systemName: a.icon).font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 24, height: 24)
+                                .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                             Text(a.name).lineLimit(1)
                             Spacer(minLength: 0)
-                            if i < 9 { Text("\(i + 1)").font(.caption.monospaced()).foregroundStyle(Theme.muted) }
+                            if i < 9 { KeyCap("\(i + 1)") }
                         }
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 1)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered)
                     .modifier(NumberShortcut(index: i))
                     .disabled(c.sourceText.isEmpty)
                 }
             }
             if !state.contextProfiles.isEmpty || !c.source.isEmpty || !c.vaultNotes.isEmpty { promptContextRow }
             Text("Press 1–9 or click · Esc to close")
-                .font(.caption2).foregroundStyle(Theme.muted)
+                .font(.caption).foregroundStyle(Theme.muted)
         }
         .onChange(of: state.contextProfileID) { c.findVaultNotes() }   // the new profile may [[link]] other notes
     }
@@ -304,32 +311,36 @@ struct QuickPanelView: View {
 
     private var resultView: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                if let a = c.action { Label(a.name, systemImage: a.icon).font(.subheadline.weight(.semibold)) }
-                if c.phase == .running && c.action?.kind != .promptEngineer { ProgressView().controlSize(.small) }
-                Spacer()
-            }
             if c.action?.kind == .promptEngineer {
                 let r = ForgeResult.parse(c.raw)
                 ScoreMeter(before: r.scoreBefore, after: r.scoreAfter, isRunning: c.phase == .running, compact: true)
             }
 
             if case let .failed(msg) = c.phase {
-                // Red only on the icon: red body text fails WCAG AA.
+                // A yellow-washed block: red text fails WCAG AA.
                 Label { Text(msg).textSelection(.enabled) } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    Image(systemName: "exclamationmark.triangle.fill")
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(Theme.Space.base)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .block(Theme.highlight)
             } else {
-                ScrollView {
-                    Text(c.output.isEmpty ? "…" : c.output)
-                        .font(c.action?.kind == .promptEngineer ? .system(.callout, design: .monospaced) : .body)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
+                VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                    HStack(spacing: Theme.Space.tight) {
+                        SectionHeader(c.action?.name ?? "Result", icon: c.action?.icon)
+                        if c.phase == .running && c.action?.kind != .promptEngineer { ProgressView().controlSize(.small) }
+                    }
+                    ScrollView {
+                        Text(c.output.isEmpty ? "…" : c.output)
+                            .font(c.action?.kind == .promptEngineer ? .system(.callout, design: .monospaced) : .body)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 120, maxHeight: 320)
                 }
-                .frame(minHeight: 120, maxHeight: 320)
-                .field()
+                .padding(Theme.Space.base)
+                .block()
                 if c.action?.kind == .promptEngineer, c.phase == .done,
                    case let assumed = ForgeResult.parse(c.raw).assumptions, !assumed.isEmpty {
                     // Replace pastes the prompt straight into another app, so show what it took for granted.
@@ -340,9 +351,9 @@ struct QuickPanelView: View {
                 }
             }
 
-            Divider().padding(.vertical, 2)
+            Hairline().padding(.vertical, 2)
             HStack {
-                // Dial's footer: quiet text actions on the left, the real choices on the right.
+                // The footer: quiet text actions on the left, the real choices on the right.
                 HStack(spacing: 18) {
                     Button { c.back() } label: { Label("Actions", systemImage: "chevron.left") }
                         .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -356,11 +367,11 @@ struct QuickPanelView: View {
                 if c.canReplace {
                     copyButton
                     Button { c.replace() } label: { Label("Replace", systemImage: "arrow.uturn.left") }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.kitProminent)
                         .keyboardShortcut(.defaultAction)
                         .disabled(c.phase != .done)
                 } else {
-                    copyButton.buttonStyle(.borderedProminent)
+                    copyButton.buttonStyle(.kitProminent)
                 }
             }
         }

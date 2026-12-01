@@ -8,6 +8,11 @@ let sizes: [(String, Int)] = [
 let dir = URL(fileURLWithPath: "AppIcon.iconset")
 try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
+func hex(_ v: UInt32) -> NSColor {
+    NSColor(srgbRed: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255,
+            blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+}
+
 func render(_ px: Int) -> Data {
     let s = CGFloat(px)
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
@@ -18,10 +23,11 @@ func render(_ px: Int) -> Data {
     let inset = s * 0.1
     let rect = NSRect(x: inset, y: inset, width: s - inset * 2, height: s - inset * 2)
     let path = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
-    NSGradient(colors: [NSColor(calibratedRed: 0.98, green: 0.45, blue: 0.20, alpha: 1),
-                        NSColor(calibratedRed: 0.55, green: 0.20, blue: 0.85, alpha: 1)])!.draw(in: path, angle: -60)
+    // DESIGN.md: the orange accent with the wand in ink.
+    hex(0xFF6A3D).setFill()
+    path.fill()
     let config = NSImage.SymbolConfiguration(pointSize: rect.width * 0.5, weight: .semibold)
-        .applying(.init(paletteColors: [.white]))
+        .applying(.init(paletteColors: [hex(0x1E1E1E)]))
     if let sym = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)?.withSymbolConfiguration(config) {
         let sz = sym.size
         sym.draw(in: NSRect(x: rect.midX - sz.width / 2, y: rect.midY - sz.height / 2, width: sz.width, height: sz.height))

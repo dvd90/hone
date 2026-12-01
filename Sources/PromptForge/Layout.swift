@@ -15,3 +15,18 @@ extension FlowLayout {
         return (origins, CGSize(width: maxX, height: y + rowHeight))
     }
 }
+
+extension KitSlider {
+    /// Pure drag math: the value for a pointer at `x` on a track `width` wide, clamped to `range`.
+    static func value(at x: CGFloat, width: CGFloat, in range: ClosedRange<Double>) -> Double {
+        guard width > 0 else { return range.lowerBound }
+        return range.lowerBound + Double(min(max(x / width, 0), 1)) * (range.upperBound - range.lowerBound)
+    }
+
+    /// Where `value` sits on the track, 0 to 1.
+    static func fraction(of value: Double, in range: ClosedRange<Double>) -> CGFloat {
+        let span = range.upperBound - range.lowerBound
+        guard span > 0 else { return 0 }
+        return CGFloat(min(max((value - range.lowerBound) / span, 0), 1))
+    }
+}

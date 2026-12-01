@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 MIN_COVERAGE="${MIN_COVERAGE:-95}"
-EXCLUDED='/UI/Views\.swift$|/UI/QuickPanel\.swift$|/UI/SettingsView\.swift$|/UI/Theme\.swift$|/PromptForgeApp\.swift$|/System/SystemIntegration\.swift$|/Providers/Keychain\.swift$|/AppState\+System\.swift$'
+EXCLUDED='/UI/Views\.swift$|/UI/QuickPanel\.swift$|/UI/SettingsView\.swift$|/UI/Kit/Components\.swift$|/PromptForgeApp\.swift$|/System/SystemIntegration\.swift$|/Providers/Keychain\.swift$|/AppState\+System\.swift$'
 
 swift test --enable-code-coverage "$@"
 JSON="$(swift test --show-codecov-path)"

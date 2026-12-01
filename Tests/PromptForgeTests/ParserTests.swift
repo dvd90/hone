@@ -73,4 +73,14 @@ final class ParserTests: XCTestCase {
         XCTAssertTrue(f.contains("<assistant>\nb\n</assistant>"))
         XCTAssertTrue(f.hasSuffix("c"))
     }
+
+    func testSliderMathMapsPositionsAndClamps() {
+        XCTAssertEqual(KitSlider.value(at: 50, width: 100, in: 0.5...2), 1.25)
+        XCTAssertEqual(KitSlider.value(at: -10, width: 100, in: 0.5...2), 0.5)
+        XCTAssertEqual(KitSlider.value(at: 200, width: 100, in: 0.5...2), 2)
+        XCTAssertEqual(KitSlider.value(at: 10, width: 0, in: 0.5...2), 0.5)
+        XCTAssertEqual(KitSlider.fraction(of: 1.25, in: 0.5...2), 0.5)
+        XCTAssertEqual(KitSlider.fraction(of: 9, in: 0.5...2), 1)
+        XCTAssertEqual(KitSlider.fraction(of: 1, in: 1...1), 0)
+    }
 }

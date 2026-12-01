@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the write then just fails and the CLI's own error is reported.
         signal(SIGPIPE, SIG_IGN)
         NSApp.setActivationPolicy(.regular)
+        // Glass over a dusk gradient: the app is always dark, whatever the system appearance (DESIGN.md).
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         AppState.shared.startSystemIntegration()
         NSApp.activate(ignoringOtherApps: true)
     }
