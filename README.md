@@ -48,7 +48,7 @@ Hone is open source under the [MIT License](LICENSE) at [github.com/dvd90/hone](
    ```
    or open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
 
-The current release, 1.0.0, is `PromptForge-1.0.0.dmg`. It predates the Hone name, Context and Assumptions; build from source (Option B) to get them.
+The current release, 1.0.0, is `PromptForge-1.0.0.dmg`. It predates the Hone name, Context, Assumptions and the glass look. The source is at 1.1.0, which has no release yet; build from source (Option B) to get them.
 
 ### Option B: build from source
 Requires Xcode or the Xcode Command Line Tools (Swift 5.10+). Full Xcode also compiles the accent-color asset; with only the Command Line Tools the app uses your system accent color.
@@ -229,7 +229,7 @@ Sources/PromptForge/
     ├── Views.swift             Main window
     ├── QuickPanel.swift        Floating non-activating panel
     ├── SettingsView.swift      Provider / Actions / Context / Shortcut tabs
-    └── Kit/                    UI kit: Tokens.swift (design tokens), Components.swift (ScoreMeter, rows, wells, chips, motion)
+    └── Kit/                    UI kit: Tokens.swift (design tokens), Components.swift (glass ground, blocks, buttons, slider, ScoreMeter)
 ```
 
 **Data on disk**
@@ -243,10 +243,11 @@ Hone shipped as Prompt Forge in 1.0. The bundle ID, Swift module, Keychain servi
 
 ## Design
 
-Hone's look is adapted from Dial, a macOS menu-bar time tracker: graphite (dark) and mist (light) surfaces, hairline-ruled sections, one periwinkle accent, and the score drawn as a sunrise-gradient track. Controls and navigation stay standard macOS, and the app follows the system light/dark setting.
+Hone's look is glass over a dusk gradient: windows blur what is behind them, content sits in frosted blocks, one orange accent marks the primary action, and the score runs along a cool-to-hot gradient bar. Pickers, checkboxes, text fields and navigation stay standard macOS, and the app is always dark.
 
 - [`DESIGN.md`](DESIGN.md): tokens (colors, type, spacing), components and rules.
 - [`PRODUCT.md`](PRODUCT.md): who Hone is for and the principles design decisions follow.
+- [`docs/index.md`](docs/index.md): the UI kit, with its tokens, components, usage and tests.
 
 Accessibility: text meets WCAG AA contrast in both appearances, animations respect Reduce Motion, and the score track has a VoiceOver label.
 
@@ -302,9 +303,9 @@ PF_LIVE=1 swift test --filter LiveTests   # real calls via your claude + codex l
 
 **Release a new version**
 ```bash
-/usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString 1.1.0" Info.plist
+/usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString 1.2.0" Info.plist   # skip if Info.plist already has the version
 scripts/make_dmg.sh
-gh release create v1.1.0 build/Hone-1.1.0.dmg --title "v1.1.0" --notes "…"
+gh release create v1.2.0 build/Hone-1.2.0.dmg --title "v1.2.0" --notes "…"
 ```
 
 ---
