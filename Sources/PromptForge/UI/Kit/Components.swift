@@ -174,8 +174,9 @@ struct KitSlider: View {
         GeometryReader { geo in
             SliderTrack(fraction: Self.fraction(of: value, in: range), grabbed: dragging)
                 .contentShape(Rectangle())
+                // The dot travels inset by its radius (6), so the pointer maps to the same span.
                 .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { dragging = true; value = Self.value(at: $0.location.x, width: geo.size.width, in: range) }
+                    .onChanged { dragging = true; value = Self.value(at: $0.location.x - 6, width: geo.size.width - 12, in: range) }
                     .onEnded { _ in dragging = false })
         }
         .frame(height: 18)

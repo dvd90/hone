@@ -151,19 +151,20 @@ struct ActionsSettingsView: View {
     @State private var editing: AIAction?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            KitForm {
-                KitSection("Built-in") {
-                    ForEach(AIAction.builtIns) { a in row(a) }
-                }
-                KitSection("Custom") {
-                    if state.customActions.isEmpty {
-                        Text("Add your own actions: any instruction you want to apply to selected text.")
-                            .font(.caption).foregroundStyle(Theme.muted)
-                    }
-                    ForEach(state.customActions) { a in row(a) }
-                }
+        KitForm {
+            KitSection("Built-in") {
+                ForEach(AIAction.builtIns) { a in row(a) }
             }
+            KitSection("Custom") {
+                if state.customActions.isEmpty {
+                    Text("Add your own actions: any instruction you want to apply to selected text.")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                }
+                ForEach(state.customActions) { a in row(a) }
+            }
+        }
+        // An inset, not a sibling: the form's one glass ground runs under the bar.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {
                 Button { editing = state.addCustomAction() } label: { Label("Add custom action", systemImage: "plus") }
                 Spacer()
@@ -172,7 +173,6 @@ struct ActionsSettingsView: View {
             }
             .padding(12)
         }
-        .background(GlassGround())
         .sheet(item: $editing) { a in
             ActionEditor(action: a) { updated in
                 state.updateCustomAction(updated)
