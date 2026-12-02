@@ -2,8 +2,9 @@ HONE: INSTALL
 
 1. Drag "Hone" onto the Applications folder.
 
-2. Open it from Applications. Hone is signed and notarized by Apple,
-   so macOS lets it open after a normal confirmation.
+2. Open it from Applications. If macOS blocks it (a build that is
+   not notarized by Apple), run this once in Terminal, then open it again:
+   xattr -dr com.apple.quarantine "/Applications/Hone.app"
 
 3. Pick how it talks to an AI: Hone > Settings (Cmd+,) > Provider.
    The default is your Claude subscription through Claude Code
