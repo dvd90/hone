@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{ page.title | default: "Hone" }}</title>
+<meta name="description" content="{{ page.description | default: 'Hone: a native macOS app that improves prompts and runs AI text actions on selected text.' }}">
+<style>
+/* Hone's look (DESIGN.md): glass blocks over a dusk gradient, one orange accent, always dark. */
+:root {
+  --sky: linear-gradient(135deg, #1B2A49, #4A2C5E, #C2553A);
+  --heat: linear-gradient(90deg, #5AC8FA, #63D471, #FFD60A, #FF9F0A, #FF6A3D);
+  --accent: #FF6A3D;
+  --ink: #1E1E1E;
+  --text: rgba(255, 255, 255, 0.96);
+  --muted: rgba(255, 255, 255, 0.85);
+  --glass: rgba(255, 255, 255, 0.09);
+  --edge: rgba(255, 255, 255, 0.14);
+  --rule: rgba(255, 255, 255, 0.15);
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { background: #1B2A49; }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  font: 16px/1.6 "SF Pro", -apple-system, system-ui, sans-serif;
+  background: var(--sky) fixed;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+.glass {
+  background: var(--glass); border: 1px solid var(--edge); border-radius: 16px;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+}
+header.glass { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; margin-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--text); text-decoration: none; }
+.brand i { width: 9px; height: 9px; background: var(--accent); transform: rotate(45deg); }
+nav { margin-left: auto; display: flex; gap: 8px; }
+.chip {
+  padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none;
+  color: var(--text); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.18s;
+}
+.chip:hover { background: rgba(255, 255, 255, 0.22); }
+.chip.prominent { background: var(--accent); border-color: transparent; color: var(--ink); }
+.chip.prominent:hover { filter: brightness(1.08); }
+a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+main.glass { padding: 28px 28px 20px; }
+h1 { font-size: clamp(40px, 8vw, 52px); font-weight: 200; line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.01em; }
+/* The score track: a heat-gradient bar with a white dot. */
+h1::after {
+  content: ""; display: block; height: 12px; margin-top: 18px; border-radius: 6px;
+  background: radial-gradient(circle at 80% 50%, #fff 0 5px, rgba(0, 0, 0, 0.35) 5px 6.5px, transparent 7px), var(--heat) center / 100% 6px no-repeat;
+}
+h3 { font-size: 17px; font-weight: 600; margin: 26px 0 8px; }
+kbd { font: 0.85em var(--mono); background: rgba(255, 255, 255, 0.12); padding: 1px 6px; border-radius: 5px; }
+h2 {
+  margin: 36px 0 12px; padding-top: 18px; border-top: 1px solid var(--rule);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+p, li { color: var(--text); }
+a { color: #FFB199; text-underline-offset: 3px; }
+a:hover { color: #fff; }
+code { font: 0.9em var(--mono); background: rgba(255, 255, 255, 0.12); padding: 1px 5px; border-radius: 5px; }
+pre {
+  overflow-x: auto; padding: 14px 16px; border-radius: 10px; line-height: 1.5;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid var(--edge);
+}
+pre code { background: none; padding: 0; font-size: 13px; }
+table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; margin: 14px 0; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); }
+th { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { min-width: 8.5em; }
+footer { padding: 16px 4px; font-size: 13px; color: var(--muted); }
+/* Syntax colours from the heat gradient. */
+.highlight .k, .highlight .kd, .highlight .kt { color: #FF9F7A; }
+.highlight .s, .highlight .s2 { color: #A8E6A1; }
+.highlight .c, .highlight .c1 { color: rgba(255, 255, 255, 0.7); }
+.highlight .mi, .highlight .mf { color: #FFD60A; }
+.highlight .nf, .highlight .nb { color: #8AD8FC; }
+@media (max-width: 560px) { main.glass { padding: 20px 16px 12px; } header.glass { flex-wrap: wrap; } nav { margin-left: 0; flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: #2a2740; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="glass">
+    <a class="brand" href="{{ '/' | relative_url }}"><i aria-hidden="true"></i>Hone</a>
+    <nav aria-label="Project">
+      <a class="chip" href="{{ '/' | relative_url }}">Docs</a>
+      <a class="chip" href="{{ '/ui-kit' | relative_url }}">UI kit</a>
+      <a class="chip" href="https://github.com/dvd90/hone">GitHub</a>
+      <a class="chip prominent" href="https://github.com/dvd90/hone/releases">Download</a>
+    </nav>
+  </header>
+  <main class="glass">
+{{ content }}
+  </main>
+  <footer>Hone is a native macOS app released under the MIT License.</footer>
+</div>
+</body>
+</html>
