@@ -247,7 +247,7 @@ Hone's look is glass over a dusk gradient: windows blur what is behind them, con
 
 - [`DESIGN.md`](DESIGN.md): tokens (colors, type, spacing), components and rules.
 - [`PRODUCT.md`](PRODUCT.md): who Hone is for and the principles design decisions follow.
-- [`docs/index.md`](docs/index.md): the UI kit, with its tokens, components, usage and tests.
+- [Documentation site](https://dvd90.github.io/hone/): the user guide, and the [UI kit](https://dvd90.github.io/hone/ui-kit) with its tokens, components, usage and tests.
 
 Accessibility: text meets WCAG AA contrast in both appearances, animations respect Reduce Motion, and the score track has a VoiceOver label.
 

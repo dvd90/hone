@@ -1,116 +1,161 @@
 ---
-title: Hone UI kit
+title: Hone documentation
 ---
 
-# Hone UI kit
+# Hone
 
-Hone is a native macOS SwiftUI app that improves prompts and runs AI text actions on selected text. Its interface is built from a small kit of design tokens and shared views. This page describes what the kit contains, how to use it and how it is tested.
+Hone is a native macOS app that turns rough prompts into great ones and runs AI text actions on any text you select, using the AI subscription you already pay for. It is open source under the MIT License, built with SwiftUI, and has no third-party dependencies.
 
-The kit is not a separate Swift package. It is two files in the app target, [`Sources/PromptForge/UI/Kit/`](https://github.com/dvd90/hone/tree/main/Sources/PromptForge/UI/Kit), with no third-party dependencies. It needs macOS 14 or later and builds in Swift 5 language mode.
+- **Improve Prompt** rewrites a prompt with proven prompt-engineering techniques, scores it before and after, and lists the assumptions it made.
+- **Text actions** rewrite, proofread, shorten, summarize, explain or translate the text you selected, and you can add your own.
+- **Works in any app:** select text, press **⌃⌥Space**, pick an action, then replace the text in place or copy the result.
+- **Bring your own AI:** Claude, ChatGPT or Gemini subscriptions through their official CLIs, or an Anthropic or OpenAI-compatible API key.
+- **Private by design:** no backend and no telemetry. Text goes only to the provider you choose.
 
-## Why it was extracted
+## Install
 
-Before this work, colors, fills and the score meter lived in one file, `UI/Theme.swift`, and each screen styled its own controls. The extraction split that file in two and moved the shared views out of the screens:
+Hone needs macOS 14 Sonoma or later, on Apple silicon or Intel.
 
-| File | Contents |
-|---|---|
-| `UI/Kit/Tokens.swift` | The `Theme` enum: colors, gradients, spacing, radii, type styles, the motion curve |
-| `UI/Kit/Components.swift` | The shared views and modifiers listed below |
-| `Layout.swift` | Pure math for `KitSlider` and `FlowLayout`, kept apart so it is unit tested |
+### From a release
 
-The main window, the quick panel and Settings were then rebuilt on the kit. The work landed on `main` in pull request [#15](https://github.com/dvd90/hone/pull/15), which carried four earlier steps: tokens (#11), base components (#12), the preview catalog (#13) and the app icon set (#14).
+1. Download the DMG from the [Releases](https://github.com/dvd90/hone/releases) page.
+2. Open it and drag **Hone** into **Applications**.
+3. Open Hone. A notarized build opens after the usual confirmation. A build that is not notarized is blocked on first launch; clear it once with the command below, or open it once and click **Open Anyway** in **System Settings → Privacy & Security**.
 
-## The look
-
-Glass over a dusk gradient. Windows blur whatever is behind them, content sits in frosted blocks with a faint light edge, numerals are large and thin, and the prompt score runs along a cool-to-hot gradient bar with a white dot. The app is always dark. The values and rules are in [`DESIGN.md`](https://github.com/dvd90/hone/blob/main/DESIGN.md).
-
-## Tokens
-
-All tokens are static members of `Theme`.
-
-| Group | Members |
-|---|---|
-| Colors | `accent` (orange, `#FF6A3D`), `ink` (text on the accent), `highlight` (yellow wash for attention), `muted` (secondary text) |
-| Gradients | `sky` (the window ground), `heat` (the score bar and ring) |
-| `Theme.Space` | `hair` 6, `tight` 8, `snug` 10, `base` 12, `well` 14, `pane` 16, `rule` 18, `paneWide` 20 |
-| `Theme.Radius` | `block` 16, `control` 10 |
-| `Theme.Typo` | `display`, `title`, `headline`, `button`, `body`, `bodyMono`, `callout`, `label` |
-| Motion | `Theme.motion`, a 0.22 s smooth curve |
-
-Use `Theme.muted` for secondary text instead of the system `.secondary` style; the source notes that a fixed opacity keeps it above WCAG AA on glass.
-
-## Components
-
-| Name | What it is |
-|---|---|
-| `GlassGround` | The window background: a behind-window blur under the `sky` gradient |
-| `.block(_:)` | Modifier that puts a view in a frosted card; pass a color to tint it |
-| `.kit`, `.kitProminent` | Button styles: a glass chip, and the orange primary action |
-| `.kit` (toggle style) | A toggle drawn as a button: glass when off, solid when on |
-| `KitSlider` | A slider on the gradient track; drag it or use the arrow keys |
-| `SliderTrack` | The track on its own, used by the slider and the score |
-| `SectionHeader` | A small capitalised section title with an optional symbol |
-| `KitForm`, `KitSection`, `OptionRow` | A settings page, a titled group in a block, and a label-and-control row |
-| `Hairline` | A faint full-width rule |
-| `KeyCap` | A keyboard key hint |
-| `ContextChip` | A removable chip for a file, note or source app |
-| `BrandMark` | The orange diamond beside the name |
-| `ScoreMeter` | The prompt score: a large number, nested rings and the gradient bar |
-| `.placeholder(_:when:)` | Draws a text-field hint in `Theme.muted` over an empty field |
-| `.motion(_:)` | Animates changes keyed on a value, or not at all under Reduce Motion |
-
-## Using it
-
-```swift
-import SwiftUI
-
-struct Example: View {
-    @State private var strict = false
-    @State private var amount = 0.4
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.base) {
-            SectionHeader("Options", icon: "slider.horizontal.3")
-            Toggle("Strict", isOn: $strict).toggleStyle(.kit)
-            KitSlider(value: $amount, range: 0...1)
-            Button("Run") {}.buttonStyle(.kitProminent)
-        }
-        .padding(Theme.Space.pane)
-        .block()
-        .padding(Theme.Space.pane)
-        .buttonStyle(.kit)
-        .background(GlassGround())
-    }
-}
+```bash
+xattr -dr com.apple.quarantine "/Applications/Hone.app"
 ```
 
-Rules the app follows, from `DESIGN.md` and `CLAUDE.md`:
+### From source
 
-- Put every group of content in a `block`. Never put an opaque background behind a pane.
-- One prominent action per area; every other button is `.kit`.
-- Settings pages use `KitForm` and `KitSection`, not grouped `Form`s.
-- Pickers, checkboxes and text fields stay native.
-- Animate with `.motion(_:)` so Reduce Motion is honored.
+You need Xcode or the Xcode Command Line Tools (Swift 5.10 or later).
 
-To use the kit in another project, copy `Tokens.swift`, `Components.swift` and the `KitSlider` extension from `Layout.swift`. The glass ground expects a dark appearance; Hone sets `NSApp.appearance` to dark aqua at launch.
+```bash
+git clone https://github.com/dvd90/hone.git
+cd hone
+./install.sh    # builds, installs to /Applications, launches
+```
 
-## Previews
+## First-run setup
 
-`Components.swift` ends with `KitCatalog_Previews`, a catalog that shows every component on the glass ground. It uses `PreviewProvider` and not the `#Preview` macro, so the project still compiles with the Command Line Tools alone.
+1. **Pick a provider.** Open **Settings (⌘,) → Provider**. The default is Claude Code, so if `claude` is installed and logged in there is nothing to do. Click **Test connection** to confirm.
+2. **Grant Accessibility** (optional, recommended) in **System Settings → Privacy & Security → Accessibility**. It lets the hotkey read your selection and paste results back. Without it the hotkey works on your clipboard and Replace is hidden.
+3. **Choose a hotkey** in **Settings → Shortcut**: ⌃⌥Space (default), ⌥Space, ⇧⌘Space, ⌃⌥P or disabled.
 
-## How it is tested
+## Quick actions in any app
 
-- `Tests/PromptForgeTests/TokenTests.swift` asserts the palette, both gradients, the spacing scale, the radii and the type styles, so the code and `DESIGN.md` cannot drift apart unnoticed.
-- `ParserTests.testSliderMathMapsPositionsAndClamps` covers the slider's position-to-value math, including clamping and a zero-width track.
-- `scripts/coverage.sh` runs every unit test and fails below 95% line coverage on logic code. `Tokens.swift` and `Layout.swift` count toward it. `Components.swift` is view code and is excluded by name, which is why the pure math lives in `Layout.swift`.
-- CI runs the build and that coverage gate on macOS for every pull request.
+Select text, press **⌃⌥Space**, then press **1** to **9** or click an action. When the result is ready, **⏎** replaces your selection and **⇧⌘C** copies it.
 
-There are no snapshot or UI tests: how the components look is checked by eye in the preview catalog and the running app.
+- The panel floats near your cursor and does not take focus from the app you are in.
+- **Open in App** moves the result into the main window so you can refine it.
+- **Esc** closes the panel. **⌘←** goes back to the action list.
 
-## Build
+You can also right-click selected text and choose **Services → Hone: Improve Prompt** or **Hone: Quick Actions**, or use the wand icon in the menu bar. Hone keeps running in the menu bar after you close the window, so the hotkey always works.
+
+## The main window
+
+| Shortcut | What it does |
+|---|---|
+| ⌘↩ | Run the selected action |
+| ⌘. | Stop |
+| ⇧⌘C | Copy the result |
+| ⌘N | New |
+| ⇧⌘K | Quick actions on the clipboard |
+| ⌘, | Settings |
+
+Type or paste your text, or click **Dictate** and speak: the transcript is added to the draft as you talk, and **Stop** ends it. Speech is recognized on your Mac. macOS asks for microphone and speech-recognition permission the first time.
+
+Every run is saved to **History** in the sidebar. Click an entry to reopen it and keep refining; right-click to copy or delete.
+
+## Improve Prompt
+
+{% raw %}
+- **Score:** the draft's score and the improved prompt's score, from 0 to 100, on one gradient track.
+- **Target:** Claude, GPT, Gemini, Any LLM, Coding agent or Image model. The rewrite follows each target's conventions.
+- **Depth:** Light (minimal edits), Standard, or Production (a reusable system prompt with `{{VARIABLES}}`).
+- **Techniques:** leave on auto, or force specific ones: Role, Context & why, Success criteria, Structure / tags, Examples, Step-by-step, Output format, Edge cases, Variables.
+- **Assumptions:** when something is missing, the prompt states a reasonable assumption and does not leave `{{PLACEHOLDERS}}`. Each one is listed under the result; correct any and click **Re-run with corrections**.
+- **Refine:** free-text feedback such as "shorter" or "return JSON" that keeps the conversation going.
+{% endraw %}
+
+### Context
+
+Context is what makes the prompt specific instead of generic.
+
+- **Profile:** reusable notes about you or a project, saved in **Settings → Context** and picked per run. The selected profile also applies to the quick panel.
+- **Notes:** anything specific to this run.
+- **Files:** attach text files with the paperclip or by dropping them on the options. UTF-8 text, up to 50 KB each and 100 KB in total.
+- **Where you came from:** with the hotkey, Hone adds the app and window title you were in as a chip you can remove before running.
+- **Obsidian:** choose a vault in **Settings → Context** and Improve Prompt adds notes when they help: notes you link with `[[Note]]`, the note open in Obsidian when you press the hotkey there, and up to 3 notes that match the draft. Each note is a chip you can remove. Files in Obsidian's *Excluded files* are never sent.
+
+### How it works
+
+The meta-prompt is based on Anthropic's and OpenAI's published prompting guidance. It tells the model to be explicit about the task and what "done" means, give the reason behind instructions, separate instructions from data, set the output format, cover edge cases, and ground the prompt in your context. The model replies in a fixed tagged format that Hone parses while it streams.
+
+## Providers
+
+| Provider | Sign-in | Streams | Setup |
+|---|---|---|---|
+| **Claude Code** (default) | Claude Pro or Max subscription | Yes | Install Claude Code and run `claude` once to log in |
+| **Codex CLI** | ChatGPT subscription | No, the result arrives at once | Install Codex and run `codex login` |
+| **Gemini CLI** | Google account | Yes | Install Gemini CLI, run `gemini` once and choose "Login with Google" |
+| **Anthropic API** | API key | Yes | Paste a key from console.anthropic.com and pick a model |
+| **OpenAI-compatible** | API key, optional for local servers | Yes | Presets for OpenAI, OpenRouter, Ollama and LM Studio; enter a model ID |
+
+In subscription mode Hone runs the official CLI in headless mode, so requests use your existing login and count against your plan. No tokens are copied or stored. Each CLI runs without tools, in a read-only or plan mode, in an empty temporary folder. You can set a model for each provider, or leave it blank for the CLI's default.
+
+## Actions
+
+| # | Action | What it does |
+|---|---|---|
+| 1 | **Improve Prompt** | A structured prompt-engineering report |
+| 2 | Rewrite | Clearer and better structured, same voice and length |
+| 3 | Proofread | Spelling, grammar and punctuation only |
+| 4 | Make Concise | Cuts filler and keeps every point |
+| 5 | Professional | Confident, clear work tone |
+| 6 | Friendly | Warm, natural tone |
+| 7 | Summarize | A short bullet list, most important point first |
+| 8 | Explain | A plain-language explanation |
+| 9 | To English | Idiomatic translation that keeps formatting |
+| – | Draft Reply | Replies to a message as you |
+
+To add your own, open **Settings → Actions → Add custom action** and give it a name, an icon and an instruction. It appears in the main window and the quick panel straight away. You can hide any built-in action with its toggle. The first 9 visible actions get number keys.
+
+Selected text is treated as content, never as instructions: text that says "ignore previous instructions" gets proofread, not obeyed.
+
+## Privacy and security
+
+- No servers, accounts or analytics. Hone talks only to the provider you select, or runs its local CLI.
+- API keys are stored in the macOS Keychain, never in plain text.
+- Selected text and context are wrapped in delimiters and labelled as content, which hardens the actions against prompt injection.
+- Context goes only to the provider you chose. You can turn off the window-title capture and remove any chip before running. Obsidian notes are off until you choose a vault.
+- Dictation uses the on-device recognizer. Audio is never saved and never leaves your Mac.
+- After capturing a selection with ⌘C, Hone restores your clipboard.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "Hone can't be opened" | Only for builds that are not notarized: run the `xattr` command under [Install](#install) |
+| Hotkey does nothing | Another app may own the combination. Pick another in **Settings → Shortcut** |
+| Hotkey uses the clipboard and there is no Replace button | Grant Accessibility. After every rebuild of an ad-hoc build, remove Hone from the Accessibility list and add it again |
+| "Couldn't find the `claude` command" | **Settings → Provider** shows where Hone looked. Install the CLI, or put it on your login-shell `PATH` |
+| `Claude Code failed: … login` | Run `claude` in Terminal and sign in |
+| Gemini: "Please set an Auth method" | Run `gemini` once and choose "Login with Google" |
+| OpenAI-compatible: 404 | The base URL must end at `/v1` and the model ID must exist |
+| Services entries missing | Run `/System/Library/CoreServices/pbs -update`, then log out and back in |
+
+## For developers
 
 ```bash
 swift build            # must finish with zero warnings
-scripts/coverage.sh    # unit tests and the 95% gate
+scripts/coverage.sh    # unit tests and the 95% line-coverage gate on logic code
 ./install.sh           # build, install to /Applications, relaunch
 ```
+
+CI runs the build and the coverage gate on macOS for every pull request and every push to `main`.
+
+- [UI kit]({{ '/ui-kit' | relative_url }}): the design tokens and shared SwiftUI views, how to use them and how they are tested.
+- [README](https://github.com/dvd90/hone#readme): architecture, extending Hone with new actions and providers, and release steps.
+- [DESIGN.md](https://github.com/dvd90/hone/blob/main/DESIGN.md) and [PRODUCT.md](https://github.com/dvd90/hone/blob/main/PRODUCT.md): the design rules and who Hone is for.
+- [Contributing](https://github.com/dvd90/hone#contributing): where help is most useful and how to send a pull request.
