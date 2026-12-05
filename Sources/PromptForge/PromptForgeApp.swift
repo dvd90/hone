@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-@main
+// The entry point is `Main` in CLI.swift: it opens this app, or runs a command and exits.
 struct PromptForgeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var state = AppState.shared
