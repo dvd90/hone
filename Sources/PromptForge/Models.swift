@@ -57,6 +57,7 @@ enum Technique: String, CaseIterable, Identifiable, Codable {
     case outputFormat = "Output format"
     case edgeCases = "Edge cases"
     case variables = "Variables"
+    case deeper = "Go deeper"
 
     var id: String { rawValue }
 
@@ -71,6 +72,7 @@ enum Technique: String, CaseIterable, Identifiable, Codable {
         case .outputFormat: return "doc.richtext"
         case .edgeCases: return "exclamationmark.triangle"
         case .variables: return "curlybraces"
+        case .deeper: return "scope"
         }
     }
 
@@ -85,6 +87,7 @@ enum Technique: String, CaseIterable, Identifiable, Codable {
         case .outputFormat: return "Specify the exact output format, structure and length."
         case .edgeCases: return "Cover realistic edge cases and what to do when information is missing or ambiguous."
         case .variables: return "Turn changing inputs into {{VARIABLE}} placeholders so the prompt is a reusable template."
+        case .deeper: return "Make the task deeper, not bigger: add what a top professional in this field would do here that the draft does not ask for; have the target start from the rawest material it can actually reach (primary sources, raw data, the code) instead of summaries; name the specific methods and tools that professional would use; and name a check other than the model and the author that would show the result is right (a test, a primary source, a measurement). Swap generic instructions for these instead of adding to them, so the prompt stays about as long as it would be without this technique."
         }
     }
 }

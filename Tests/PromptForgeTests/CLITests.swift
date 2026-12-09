@@ -24,6 +24,20 @@ final class CLITests: XCTestCase {
         XCTAssertThrowsError(try CLI.parse(["--other", "x"]))
     }
 
+    func testParseReadsRepeatedTechniques() throws {
+        XCTAssertEqual(try CLI.parse(["--technique", "Go deeper", "--technique", "Examples"]).techniques, [.deeper, .examples])
+        XCTAssertThrowsError(try CLI.parse(["--technique", "nope"])) { error in
+            XCTAssertTrue(error.localizedDescription.contains("Go deeper"))
+        }
+    }
+
+    func testImproveSendsTheChosenTechniques() async throws {
+        let sent = Box()
+        let provider = Scripted(reply: "<improved_prompt>Deeper.</improved_prompt>") { system, messages in sent.set(system, messages) }
+        _ = try await CLI.improve(draft: "x", request: .init(techniques: [.deeper]), provider: provider)
+        XCTAssertTrue(try XCTUnwrap(sent.messages.first?.content).contains("- Go deeper: "))
+    }
+
     func testImproveSendsTheDraftAndNotesAndParsesTheReply() async throws {
         let sent = Box()
         let provider = Scripted(reply: "<score_before>30</score_before><improved_prompt>Add a /health route.</improved_prompt><assumptions>\n- Express app\n</assumptions><score_after>85</score_after>") { system, messages in

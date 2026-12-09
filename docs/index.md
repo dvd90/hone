@@ -73,7 +73,7 @@ Every run is saved to **History** in the sidebar. Click an entry to reopen it an
 - **Score:** the draft's score and the improved prompt's score, from 0 to 100, on one gradient track.
 - **Target:** Claude, GPT, Gemini, Any LLM, Coding agent or Image model. The rewrite follows each target's conventions.
 - **Depth:** Light (minimal edits), Standard, or Production (a reusable system prompt with `{{VARIABLES}}`).
-- **Techniques:** leave on auto, or force specific ones: Role, Context & why, Success criteria, Structure / tags, Examples, Step-by-step, Output format, Edge cases, Variables.
+- **Techniques:** leave on auto, or force specific ones: Role, Context & why, Success criteria, Structure / tags, Examples, Step-by-step, Output format, Edge cases, Variables, Go deeper (asks for the version of the task a top professional would do: rawer sources, their methods and tools, and a check outside the model).
 - **Assumptions:** when something is missing, the prompt states a reasonable assumption and does not leave `{{PLACEHOLDERS}}`. Each one is listed under the result; correct any and click **Re-run with corrections**.
 - **Refine:** free-text feedback such as "shorter" or "return JSON" that keeps the conversation going.
 {% endraw %}
