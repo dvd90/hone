@@ -44,6 +44,17 @@ final class ParserTests: XCTestCase {
         XCTAssertFalse(m.contains("<context>"))
     }
 
+    func testGoDeeperAsksForTheExpertVersionOfTheTask() {
+        // The four parts of the "deeper, not bigger" move must all reach the model when the technique is on.
+        let m = MetaPrompt.userMessage(draft: "summarize this paper", context: PromptContext(), target: .claude, depth: .standard, techniques: [.deeper])
+        XCTAssertTrue(m.contains("- Go deeper: "))
+        for part in ["deeper, not bigger", "top professional", "rawest material", "methods and tools", "other than the model and the author"] {
+            XCTAssertTrue(Technique.deeper.instruction.contains(part), part)
+        }
+        // Off by default: auto mode never sends it.
+        XCTAssertFalse(MetaPrompt.userMessage(draft: "x", context: PromptContext(), target: .claude, depth: .standard, techniques: []).contains("Go deeper"))
+    }
+
     func testTransformAction() {
         let proof = AIAction.builtIns.first { $0.id == "proofread" }!
         let msg = ActionEngine.firstMessage(action: proof, text: "teh cat", options: PromptOptions())

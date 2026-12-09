@@ -3,11 +3,12 @@ import Foundation
 /// `improve` on the command line: Improve Prompt without the window, so another tool can call it.
 /// The draft comes on stdin; one JSON object (a `ForgeResult`) goes to stdout. It uses the provider chosen in Settings.
 enum CLI {
-    static let usage = "usage: PromptForge improve [--target NAME] [--notes TEXT] < draft"
+    static let usage = "usage: PromptForge improve [--target NAME] [--notes TEXT] [--technique NAME]... < draft"
 
     struct Request: Equatable {
         var target = TargetModel.generic
         var notes = ""
+        var techniques: Set<Technique> = []
     }
 
     static func parse(_ args: [String]) throws -> Request {
@@ -24,6 +25,11 @@ enum CLI {
                 request.target = target
             case "--notes":
                 request.notes = value
+            case "--technique":
+                guard let technique = Technique(rawValue: value) else {
+                    throw ForgeError.config("unknown technique \"\(value)\". One of: \(Technique.allCases.map(\.rawValue).joined(separator: ", "))")
+                }
+                request.techniques.insert(technique)
             default:
                 throw ForgeError.config(usage)
             }
@@ -35,7 +41,7 @@ enum CLI {
     static func improve(draft: String, request: Request, provider: LLMProvider) async throws -> ForgeResult {
         var context = PromptContext()
         context.notes = request.notes
-        let message = MetaPrompt.userMessage(draft: draft, context: context, target: request.target, depth: .standard, techniques: [])
+        let message = MetaPrompt.userMessage(draft: draft, context: context, target: request.target, depth: .standard, techniques: request.techniques)
         var raw = ""
         for try await chunk in provider.stream(system: MetaPrompt.system, messages: [ChatMessage(role: "user", content: message)], maxTokens: 8000) {
             raw += chunk

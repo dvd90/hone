@@ -93,7 +93,7 @@ For **Improve Prompt** you also get:
 - **Score**: the draft's score and the improved prompt's score (0–100) on one gradient track, with the improved prompt and **Copy** right below it.
 - **Target**: Claude, GPT, Gemini, Any LLM, Coding agent (Claude Code / Cursor) or Image model. The rewrite follows each target's conventions.
 - **Depth**: *Light* (minimal edits), *Standard*, or *Production* (a reusable system prompt with `{{VARIABLES}}`).
-- **Techniques**: leave on *auto*, or force specific ones: Role, Context & why, Success criteria, Structure / tags, Examples, Step-by-step, Output format, Edge cases, Variables.
+- **Techniques**: leave on *auto*, or force specific ones: Role, Context & why, Success criteria, Structure / tags, Examples, Step-by-step, Output format, Edge cases, Variables, Go deeper (asks for the version of the task a top professional would do: rawer sources, their methods and tools, and a check outside the model).
 - **Context**: what makes the prompt specific instead of generic.
   - **Profile**: reusable notes about you or a project (stack, audience, conventions), saved in **Settings → Context** and picked per run. The selected profile also applies to the quick panel.
   - **Notes**: anything specific to this run.
