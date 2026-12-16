@@ -50,6 +50,12 @@ Hone is open source under the [MIT License](LICENSE) at [github.com/dvd90/hone](
 
 The current release is 1.2.0 (`Hone-1.2.0.dmg`). It is ad-hoc signed, not notarized, so it needs the step above.
 
+### Update (or install) with one command
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/dvd90/hone/main/scripts/update.sh)
+```
+It downloads the latest release, replaces `/Applications/Hone.app` and relaunches it; settings, API keys and history carry over. A download made this way needs no `xattr` step. **Hone → Check for Updates…** (also in the menu bar) opens the latest release page. With an ad-hoc-signed build, macOS may forget the Accessibility permission after an update: if Replace stops pasting, turn Hone off and on again in **System Settings → Privacy & Security → Accessibility**.
+
 ### Option B: build from source
 Requires Xcode or the Xcode Command Line Tools (Swift 5.10+). Full Xcode also compiles the accent-color asset; with only the Command Line Tools the app uses your system accent color.
 ```bash
@@ -305,7 +311,7 @@ PF_LIVE=1 swift test --filter LiveTests   # real calls via your claude + codex l
 ```bash
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString 1.2.0" Info.plist   # skip if Info.plist already has the version
 scripts/make_dmg.sh
-gh release create v1.2.0 build/Hone-1.2.0.dmg --title "v1.2.0" --notes "…"
+gh release create v1.2.0 build/Hone-1.2.0.dmg build/Hone.dmg --title "Hone 1.2.0" --notes "…"   # Hone.dmg keeps releases/latest/download/Hone.dmg (scripts/update.sh) working
 ```
 
 ---
