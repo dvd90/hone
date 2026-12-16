@@ -64,6 +64,15 @@ final class ModelTests: XCTestCase {
         let custom = AIAction.newCustom()
         XCTAssertTrue(custom.id.hasPrefix("custom-"))
         XCTAssertFalse(custom.builtIn)
+        XCTAssertEqual(custom.instruction, "")    // no placeholder that could be saved as the instruction
+    }
+
+    func testDoneAnnouncementSaysWhatFinished() {
+        let transform = AIAction.builtIns.first { $0.kind == .transform }!
+        XCTAssertEqual(ActionEngine.doneAnnouncement(action: transform, raw: "x"), "\(transform.name) done")
+        XCTAssertEqual(ActionEngine.doneAnnouncement(action: .improvePrompt, raw: ""), "Prompt improved")
+        let raw = "<score_before>12</score_before><improved_prompt>X</improved_prompt><score_after>80</score_after>"
+        XCTAssertEqual(ActionEngine.doneAnnouncement(action: .improvePrompt, raw: raw), "Prompt improved. Score 80, was 12")
     }
 
     @MainActor

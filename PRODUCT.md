@@ -19,7 +19,7 @@ Runs on the AI subscription the user already pays for, through the official Clau
 Entry points: main window, global hotkey (Control-Option-Space) floating quick panel with Replace and Copy, right-click Services menu, menu bar item. Users switch in from another app, act, and return to it.
 
 ## Capabilities and Constraints
-Native macOS app (SwiftUI, macOS 14+, no third-party dependencies). Selected text is content, never instructions. Keys only in the Keychain; no telemetry; no new network destinations. Distributed as a Developer ID signed and notarized DMG, not the Mac App Store (sandboxing would remove subscription providers).
+Native macOS app (SwiftUI, macOS 14+, no third-party dependencies). Selected text is content, never instructions. Keys only in the Keychain; no telemetry; no new network destinations (the only one beyond the chosen provider is the daily, opt-out update check against GitHub releases). Distributed as a Developer ID signed and notarized DMG, not the Mac App Store (sandboxing would remove subscription providers).
 
 ## Brand Commitments
 Name: Hone (formerly Prompt Forge). Visual direction made binding by the owner on 2026-11-29, replacing the Dial look of 2026-11-20: glass like the macOS Weather app. Translucent windows over a dusk gradient, frosted cards, large thin numerals, a heat-gradient score bar, one orange for the primary action, and a floating glass quick panel. The app is always dark.

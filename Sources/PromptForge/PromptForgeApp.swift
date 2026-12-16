@@ -35,6 +35,9 @@ struct PromptForgeApp: App {
                 .frame(minWidth: 1000, minHeight: 640)
         }
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { state.checkForUpdatesNow() }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New") { state.reset() }.keyboardShortcut("n")
             }
@@ -87,6 +90,12 @@ struct MenuBarContent: View {
         Text("Provider: \(state.providerSettings.kind.shortLabel)")
         Button("Open Hone") { state.showMainWindow() }
         SettingsLink { Text("Settings…") }
+        if let version = state.availableUpdate {
+            Button(state.isUpdating ? "Updating…" : "Update to Hone \(version)") { state.installUpdate() }
+                .disabled(state.isUpdating)
+        } else {
+            Button("Check for Updates…") { state.checkForUpdatesNow() }
+        }
         Divider()
         Button("Quit Hone") { NSApp.terminate(nil) }
     }

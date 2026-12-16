@@ -7,6 +7,11 @@ enum Obsidian {
     static let registry = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/obsidian/obsidian.json")
 
+    /// The "Matching notes" slider (0.5…2) in words for VoiceOver: a higher minimum score sends fewer notes.
+    static func matchingLabel(minScore: Double) -> String {
+        minScore < 1 ? "More notes" : minScore < 1.5 ? "Balanced" : "Fewer notes"
+    }
+
     /// Vault folders Obsidian knows about, most recently opened first; missing folders are skipped.
     static func vaults(registry: URL = registry) -> [URL] {
         struct Vault: Decodable { var path: String; var ts: Double? }

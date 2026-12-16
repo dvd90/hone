@@ -61,8 +61,7 @@ extension AIAction {
     }
 
     static func newCustom() -> AIAction {
-        AIAction(id: "custom-\(UUID().uuidString)", name: "New Action", icon: "sparkles",
-                 instruction: "Describe what to do with the selected text…")
+        AIAction(id: "custom-\(UUID().uuidString)", name: "New Action", icon: "sparkles", instruction: "")
     }
 }
 
@@ -106,6 +105,14 @@ enum ActionEngine {
         case .transform:
             return "Revise your previous output using this feedback. Output only the revised text.\n\n<feedback>\n\(feedback)\n</feedback>"
         }
+    }
+
+    /// What VoiceOver says when a run finishes: the action, and for Improve Prompt the new score.
+    static func doneAnnouncement(action: AIAction, raw: String) -> String {
+        guard action.kind == .promptEngineer else { return "\(action.name) done" }
+        let r = ForgeResult.parse(raw)
+        guard let after = r.scoreAfter else { return "Prompt improved" }
+        return "Prompt improved. Score \(after)" + (r.scoreBefore.map { ", was \($0)" } ?? "")
     }
 
     static func displayText(action: AIAction, raw: String) -> String {

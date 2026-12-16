@@ -82,7 +82,7 @@ final class AppStateTests: XCTestCase {
         s.depth = .light
         var p = ProviderSettings(); p.kind = .codex
         s.providerSettings = p
-        let custom = s.addCustomAction()
+        let custom = AIAction.newCustom(); s.saveCustomAction(custom)
         s.hiddenActionIDs = ["proofread"]
 
         let reloaded = makeState()
@@ -292,10 +292,14 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(s.draft, "Write tests for Hone.")
         XCTAssertEqual(s.raw, "")
 
-        s.delete(s.history[0])
+        let item = s.history[0]
+        XCTAssertEqual(s.delete(item), 0)
         XCTAssertTrue(s.history.isEmpty)
         XCTAssertNil(s.currentID)
         XCTAssertTrue(HistoryStore.load(from: historyURL).isEmpty)
+        XCTAssertNil(s.delete(item))              // already gone
+        s.restore(item, at: 0)                    // Undo
+        XCTAssertEqual(HistoryStore.load(from: historyURL).map(\.id), [item.id])
     }
 
     func testHistoryKeepsTheLatest300() {
@@ -313,12 +317,13 @@ final class AppStateTests: XCTestCase {
 
     func testCustomActionCRUD() async {
         let s = makeState()
-        var a = s.addCustomAction()
-        a.name = "Tweet"
-        s.updateCustomAction(a)
-        XCTAssertEqual(s.customActions.first?.name, "Tweet")
-        s.updateCustomAction(AIAction.newCustom())   // unknown id: ignored
-        XCTAssertEqual(s.customActions.count, 1)
+        var a = AIAction.newCustom()
+        XCTAssertTrue(s.customActions.isEmpty)    // a new action exists only once saved
+        a.name = "Tweet"; a.instruction = "Make it a tweet."
+        s.saveCustomAction(a)
+        a.name = "Tweet!"
+        s.saveCustomAction(a)                     // known id: updated in place
+        XCTAssertEqual(s.customActions.map(\.name), ["Tweet!"])
 
         replies = [.text(["done"])]
         s.selectedActionID = a.id
@@ -331,7 +336,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(s.selectedActionID, AIAction.improvePrompt.id)
         XCTAssertEqual(s.raw, "")                 // its output isn't left behind as a prompt report
 
-        let other = s.addCustomAction()
+        let other = AIAction.newCustom(); s.saveCustomAction(other)
         s.deleteCustomAction(other)               // not selected: selection untouched
         XCTAssertEqual(s.selectedActionID, AIAction.improvePrompt.id)
     }
@@ -349,12 +354,12 @@ final class AppStateTests: XCTestCase {
         let s = makeState()
         XCTAssertTrue(s.includeSourceApp)                 // on by default
         XCTAssertNil(s.selectedProfile)
-        var hone = s.addProfile()                         // the first profile becomes the selection
+        var hone = ContextProfile()
+        s.saveProfile(hone)                               // the first profile becomes the selection
         XCTAssertEqual(s.contextProfileID, hone.id)
         hone.name = "Hone"; hone.text = "macOS SwiftUI app"
-        s.updateProfile(hone)
-        s.updateProfile(ContextProfile())                 // unknown id: ignored
-        let other = s.addProfile()
+        s.saveProfile(hone)                               // known id: updated in place
+        let other = ContextProfile(); s.saveProfile(other)
         XCTAssertEqual(s.contextProfileID, hone.id)       // adding more doesn't change the selection
         s.includeSourceApp = false
 
@@ -372,7 +377,7 @@ final class AppStateTests: XCTestCase {
 
     func testMainWindowSendsAllContextAndThePanelOnlyItsOwn() async throws {
         let s = makeState()
-        var profile = s.addProfile(); profile.text = "Hone, a macOS app"; s.updateProfile(profile)
+        var profile = ContextProfile(); profile.text = "Hone, a macOS app"; s.saveProfile(profile)
         s.notes = "audience: contributors"
         s.attach([try textFile("CLAUDE.md", bytes: 10)])
 
@@ -474,7 +479,7 @@ final class AppStateTests: XCTestCase {
         await s.refreshVaultNotes()
         XCTAssertEqual(s.vaultNotes, [])                    // nothing until a vault is chosen
         s.obsidianVault = root.path
-        var profile = s.addProfile(); profile.text = "Plans live in [[Roadmap]]."; s.updateProfile(profile)
+        var profile = ContextProfile(); profile.text = "Plans live in [[Roadmap]]."; s.saveProfile(profile)
         s.sourceApp = "Obsidian — Pasta - Work - Obsidian v1.7.7"
         await s.refreshVaultNotes()
         XCTAssertEqual(s.vaultNotes.map(\.name), ["Pasta.md", "Roadmap.md", "Hone.md"])   // open, linked, matched

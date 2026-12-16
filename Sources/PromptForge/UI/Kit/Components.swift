@@ -34,7 +34,7 @@ extension View {
             shape.fill(.ultraThinMaterial)
             if let tint { shape.fill(tint.opacity(0.22)) }
         }
-        .overlay(shape.strokeBorder(Color.white.opacity(0.14)).allowsHitTesting(false))
+        .overlay(shape.strokeBorder(Theme.line(0.14)).allowsHitTesting(false))
         .transition(.offset(y: 10).combined(with: .opacity))
     }
 
@@ -95,7 +95,7 @@ struct KitButtonStyle: ButtonStyle {
                 .background {
                     // Always the same two layers, so a change of kind or hover animates as colour.
                     shape.fill(kind == .prominent ? Theme.accent : Color.white.opacity(kind == .on ? 0.92 : lit ? 0.22 : 0.1))
-                    shape.strokeBorder(Color.white.opacity(kind == .glass ? 0.18 : 0))
+                    shape.strokeBorder(Theme.line(0.18)).opacity(kind == .glass ? 1 : 0)
                 }
                 .brightness(kind != .glass && lit ? 0.06 : 0)
                 .contentShape(shape)
@@ -141,7 +141,7 @@ struct SliderTrack: View {
             let knob: CGFloat = 12, travel = geo.size.width - knob, y = geo.size.height / 2
             let x = knob / 2 + travel * fraction
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.16)).frame(height: 6)
+                Capsule().fill(Theme.line(0.16, .primary)).frame(height: 6)
                 LinearGradient(gradient: Theme.heat, startPoint: .leading, endPoint: .trailing)
                     .mask(alignment: .leading) { Rectangle().frame(width: x) }
                     .frame(height: 6)
@@ -163,10 +163,12 @@ struct SliderTrack: View {
 }
 
 /// A slider in the kit's look. Drag anywhere on the track, or focus it and use the arrow keys.
-/// VoiceOver sees a standard slider.
+/// VoiceOver sees a standard slider named `label` that speaks `valueLabel`.
 struct KitSlider: View {
+    let label: String
     @Binding var value: Double
     var range: ClosedRange<Double> = 0...1
+    let valueLabel: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragging = false
 
@@ -187,14 +189,16 @@ struct KitSlider: View {
             if direction == .right { value = min(range.upperBound, value + step) }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: dragging)
-        .accessibilityRepresentation { Slider(value: $value, in: range) }
+        .accessibilityRepresentation {
+            Slider(value: $value, in: range) { Text(label) }.accessibilityValue(valueLabel)
+        }
     }
 }
 
 /// A faint rule that fills the available width.
 struct Hairline: View {
     var body: some View {
-        Rectangle().fill(Color.primary.opacity(0.15)).frame(height: 1).accessibilityHidden(true)
+        Rectangle().fill(Theme.line(0.15, .primary)).frame(height: 1).accessibilityHidden(true)
     }
 }
 
@@ -319,7 +323,7 @@ struct ContextChip: View {
         .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
         .frame(maxWidth: 280, alignment: .leading)
         .background(Color.white.opacity(0.1), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.18)))
+        .overlay(Capsule().strokeBorder(Theme.line(0.18)))
         .help(title)
     }
 }
@@ -389,7 +393,7 @@ struct ScoreMeter: View {
         GeometryReader { geo in
             let d = min(geo.size.width, geo.size.height)
             ZStack(alignment: .bottom) {
-                Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1)
+                Circle().strokeBorder(Theme.line(0.25, .primary), lineWidth: 1)
                 if let b = before {
                     Circle().strokeBorder(Color.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: after == nil ? [] : [2, 3]))
                         .frame(width: d * fraction(b), height: d * fraction(b))
@@ -424,7 +428,7 @@ struct KitCatalog_Previews: PreviewProvider {
                 OptionRow(label: "Label") { Text("Value") }
                 TextField("", text: .constant("")).textFieldStyle(.roundedBorder)
                     .placeholder("Drawn placeholder", when: true)
-                KitSlider(value: .constant(0.4))
+                KitSlider(label: "Slider", value: .constant(0.4), valueLabel: "40%")
             }
             SectionHeader("Attention", icon: "exclamationmark.triangle").padding(Theme.Space.pane).block(Theme.highlight)
             ScoreMeter(before: nil, after: nil)

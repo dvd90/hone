@@ -217,6 +217,12 @@ struct QuickPanelView: View {
                 Text(state.providerSettings.kind.shortLabel).font(.caption).foregroundStyle(Theme.muted)
                     .padding(.horizontal, Theme.Space.tight).padding(.vertical, 3)
                     .background(Color.white.opacity(0.1), in: Capsule())
+                // The panel floats over every app and doesn't close on click-away, so it needs its own way out.
+                Button { c.close() } label: { Image(systemName: "xmark") }
+                    .controlSize(.small)
+                    .keyboardShortcut(.cancelAction)
+                    .help("Close (Esc)")
+                    .accessibilityLabel("Close")
             }
 
             VStack(alignment: .leading, spacing: Theme.Space.tight) {
@@ -241,8 +247,16 @@ struct QuickPanelView: View {
         .frame(width: 560)
         .buttonStyle(.kit)
         .background(GlassGround())
-        .background(Button("") { c.close() }.keyboardShortcut(.cancelAction).opacity(0))
         .motion(c.phase)
+        .onChange(of: c.phase) {
+            switch c.phase {
+            case .failed(let message): AccessibilityNotification.Announcement(message).post()
+            case .done: if let a = c.action {
+                AccessibilityNotification.Announcement(ActionEngine.doneAnnouncement(action: a, raw: c.raw)).post()
+            }
+            default: break
+            }
+        }
     }
 
     private var chooser: some View {
