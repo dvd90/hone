@@ -181,9 +181,19 @@ final class AppState: ObservableObject {
         errorMessage = nil; answers = [:]; feedback = ""
     }
 
-    func delete(_ item: HistoryItem) {
-        history.removeAll { $0.id == item.id }
+    /// Removes an item and returns where it was, so Undo can put it back with `restore(_:at:)`.
+    @discardableResult
+    func delete(_ item: HistoryItem) -> Int? {
+        guard let index = history.firstIndex(where: { $0.id == item.id }) else { return nil }
+        history.remove(at: index)
         if currentID == item.id { currentID = nil }
+        HistoryStore.save(history, to: historyURL)
+        return index
+    }
+
+    /// Undo for `delete(_:)`.
+    func restore(_ item: HistoryItem, at index: Int) {
+        history.insert(item, at: min(index, history.count))
         HistoryStore.save(history, to: historyURL)
     }
 
@@ -247,15 +257,12 @@ final class AppState: ObservableObject {
         vaultNotes = []; removedVaultNotes = []
     }
 
-    func addProfile() -> ContextProfile {
-        let p = ContextProfile()
+    /// Updates a profile, or adds it if new (a new profile exists only once saved, so Cancel leaves nothing behind).
+    /// The first profile becomes the selection.
+    func saveProfile(_ p: ContextProfile) {
+        if let i = contextProfiles.firstIndex(where: { $0.id == p.id }) { contextProfiles[i] = p; return }
         contextProfiles.append(p)
         if contextProfileID == nil { contextProfileID = p.id }
-        return p
-    }
-
-    func updateProfile(_ p: ContextProfile) {
-        if let i = contextProfiles.firstIndex(where: { $0.id == p.id }) { contextProfiles[i] = p }
     }
 
     func deleteProfile(_ p: ContextProfile) {
@@ -265,14 +272,9 @@ final class AppState: ObservableObject {
 
     // MARK: Custom actions
 
-    func addCustomAction() -> AIAction {
-        let a = AIAction.newCustom()
-        customActions.append(a)
-        return a
-    }
-
-    func updateCustomAction(_ a: AIAction) {
-        if let i = customActions.firstIndex(where: { $0.id == a.id }) { customActions[i] = a }
+    /// Updates a custom action, or adds it if new (it exists only once saved).
+    func saveCustomAction(_ a: AIAction) {
+        if let i = customActions.firstIndex(where: { $0.id == a.id }) { customActions[i] = a } else { customActions.append(a) }
     }
 
     func deleteCustomAction(_ a: AIAction) {
@@ -352,6 +354,8 @@ final class AppState: ObservableObject {
             return
         }
         currentID = recordHistory(action: action, draft: draft, raw: raw, conversation: conversation, id: currentID)
+        // Errors are announced by the view that shows them; success has nothing to look at until it's read out.
+        AccessibilityNotification.Announcement(ActionEngine.doneAnnouncement(action: action, raw: raw)).post()
     }
 
     // MARK: Persistence helpers

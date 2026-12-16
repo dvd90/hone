@@ -15,8 +15,17 @@ final class TokenTests: XCTestCase {
         XCTAssertEqual([Theme.ink, Theme.accent, Theme.highlight].map(hex), [0x1E1E1E, 0xFF6A3D, 0xF0C84B])
         XCTAssertEqual(Theme.sky.stops.map { hex($0.color) }, [0x1B2A49, 0x4A2C5E, 0xC2553A])
         XCTAssertEqual(Theme.heat.stops.map { hex($0.color) }, [0x5AC8FA, 0x63D471, 0xFFD60A, 0xFF9F0A, 0xFF6A3D])
-        XCTAssertEqual(Theme.muted, Color.primary.opacity(0.85))
+        XCTAssertEqual(Theme.muted.resolve(in: EnvironmentValues()), Color.primary.opacity(0.85))
+        XCTAssertEqual(Theme.line(0.14).resolve(in: EnvironmentValues()), Color.white.opacity(0.14))
         XCTAssertEqual(Theme.motion, .smooth(duration: 0.22))
+    }
+
+    func testIncreaseContrastStrengthensMutedTextAndLines() {
+        typealias C = Theme.Contrasting
+        XCTAssertEqual(C.opacity(0.14, strong: 0.5, increased: false), 0.14)
+        XCTAssertEqual(C.opacity(0.14, strong: 0.5, increased: true), 0.5)
+        XCTAssertEqual(C.opacity(0.85, strong: 1, increased: true), 1)
+        XCTAssertEqual(C.opacity(0.6, strong: 0.5, increased: true), 0.6)   // never weaker than normal
     }
 
     func testSpacingRadiiAndTypeMatchDesign() {

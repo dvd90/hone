@@ -16,9 +16,30 @@ enum Theme {
     static let accent = rgb(0xFF6A3D)
     /// Yellow: the wash on blocks that need the user's attention (assumptions, errors).
     static let highlight = rgb(0xF0C84B)
-    /// Secondary text. A fixed opacity instead of `.secondary` keeps it above WCAG AA on glass.
-    static let muted = Color.primary.opacity(0.85)
+    /// Secondary text. A fixed opacity instead of `.secondary` keeps it above WCAG AA on glass; full
+    /// strength with Increase Contrast.
+    static let muted = Contrasting(color: .primary, opacity: 0.85, strong: 1)
+    /// Edges and rules on glass (block and chip edges, hairlines, the empty track): faint, and solid
+    /// enough to see with Increase Contrast.
+    static func line(_ opacity: Double, _ color: Color = .white) -> Contrasting {
+        Contrasting(color: color, opacity: opacity, strong: 0.5)
+    }
     static let motion = Animation.smooth(duration: 0.22)
+
+    /// A colour at `opacity` that rises to `strong` when the user turns on Increase Contrast.
+    struct Contrasting: ShapeStyle {
+        let color: Color
+        let opacity: Double
+        let strong: Double
+
+        func resolve(in environment: EnvironmentValues) -> Color {
+            color.opacity(Self.opacity(opacity, strong: strong, increased: environment.colorSchemeContrast == .increased))
+        }
+
+        static func opacity(_ base: Double, strong: Double, increased: Bool) -> Double {
+            increased ? max(base, strong) : base
+        }
+    }
 
     /// Spacing scale, in points.
     enum Space {

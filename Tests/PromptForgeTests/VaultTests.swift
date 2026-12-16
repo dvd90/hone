@@ -57,6 +57,11 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(Obsidian.choices(current: "/Notes", registry: registry), [b.path, a.path, "/Notes"])
     }
 
+    func testMatchingSliderInWords() {
+        XCTAssertEqual([0.5, 0.99, 1, 1.49, 1.5, 2].map { Obsidian.matchingLabel(minScore: $0) },
+                       ["More notes", "More notes", "Balanced", "Balanced", "Fewer notes", "Fewer notes"])
+    }
+
     func testLinks() {
         XCTAssertEqual(Obsidian.links(in: "See [[Hone]], [[Pasta|dinner]] and ![[Bread#Steps]].\n[[hone]] [[ ]] [[Daily/2026-11-23^abc]] [not a link]"),
                        ["Hone", "Pasta", "Bread", "Daily/2026-11-23"])

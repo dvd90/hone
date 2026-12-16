@@ -37,6 +37,14 @@ struct ContentView: View {
 
 struct HistorySidebar: View {
     @EnvironmentObject var state: AppState
+    @Environment(\.undoManager) private var undoManager
+
+    /// Deletes at once (context menu or the Delete key); Edit → Undo puts it back.
+    private func delete(_ item: HistoryItem) {
+        guard let index = state.delete(item) else { return }
+        undoManager?.registerUndo(withTarget: state) { s in MainActor.assumeIsolated { s.restore(item, at: index) } }
+        undoManager?.setActionName("Delete")
+    }
 
     var body: some View {
         List(selection: Binding(
@@ -67,10 +75,13 @@ struct HistorySidebar: View {
                     .tag(item.id)
                     .contextMenu {
                         Button("Copy result") { state.copy(item.output) }
-                        Button("Delete", role: .destructive) { state.delete(item) }
+                        Button("Delete", role: .destructive) { delete(item) }
                     }
                 }
             }
+        }
+        .onDeleteCommand {
+            if let item = state.history.first(where: { $0.id == state.currentID }) { delete(item) }
         }
         .overlay {
             if state.history.isEmpty { ContentUnavailableView("No history yet", systemImage: "clock") }
@@ -127,6 +138,7 @@ struct InputPane: View {
                         .font(isPrompt ? .system(.body, design: .monospaced) : .body)
                         .scrollContentBackground(.hidden)
                         .padding(8)
+                        .accessibilityLabel(isPrompt ? "Prompt" : "Text")
                     if state.draft.isEmpty {
                         Text(isPrompt ? "Paste or type a prompt to improve…" : "Paste or type the text to work on…")
                             .font(isPrompt ? .system(.body, design: .monospaced) : .body)
@@ -135,6 +147,7 @@ struct InputPane: View {
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 .block()
@@ -329,6 +342,10 @@ struct OutputPane: View {
                     .motion(layoutKey)
                 }
             }
+        }
+        // The banner appears where the user may not be looking; VoiceOver reads it out.
+        .onChange(of: state.errorMessage) {
+            if let e = state.errorMessage { AccessibilityNotification.Announcement(e).post() }
         }
     }
 

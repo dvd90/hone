@@ -166,7 +166,7 @@ struct ActionsSettingsView: View {
         // An inset, not a sibling: the form's one glass ground runs under the bar.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {
-                Button { editing = state.addCustomAction() } label: { Label("Add custom action", systemImage: "plus") }
+                Button { editing = AIAction.newCustom() } label: { Label("Add custom action", systemImage: "plus") }
                 Spacer()
                 Text("The first 9 visible actions get number shortcuts in the quick panel.")
                     .font(.caption).foregroundStyle(Theme.muted)
@@ -174,8 +174,8 @@ struct ActionsSettingsView: View {
             .padding(12)
         }
         .sheet(item: $editing) { a in
-            ActionEditor(action: a) { updated in
-                state.updateCustomAction(updated)
+            ActionEditor(action: a, isNew: !state.customActions.contains { $0.id == a.id }) { updated in
+                state.saveCustomAction(updated)
                 editing = nil
             } onDelete: {
                 state.deleteCustomAction(a)
@@ -202,8 +202,11 @@ struct ActionsSettingsView: View {
 
 struct ActionEditor: View {
     @State var action: AIAction
+    let isNew: Bool
     let onSave: (AIAction) -> Void
     let onDelete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingDelete = false
 
     private let icons = ["sparkles", "text.quote", "envelope", "bubble.left", "doc.text", "tag", "hammer",
                          "chart.bar", "megaphone", "graduationcap", "hare", "theatermasks"]
@@ -227,11 +230,13 @@ struct ActionEditor: View {
                 .padding(6)
                 .frame(minHeight: 120)
                 .block()
+                .accessibilityLabel("Instruction")
             Text("Example: “Turn this into a LinkedIn post with a strong hook, max 120 words.”")
                 .font(.caption).foregroundStyle(Theme.muted)
             HStack {
-                Button("Delete", role: .destructive, action: onDelete)
+                if !isNew { Button("Delete…", role: .destructive) { confirmingDelete = true } }
                 Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") { onSave(action) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(action.name.trimmingCharacters(in: .whitespaces).isEmpty ||
@@ -241,6 +246,9 @@ struct ActionEditor: View {
         .padding(20)
         .frame(width: 520)
         .background(GlassGround())
+        .confirmationDialog("Delete “\(action.name)”?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive, action: onDelete)
+        } message: { Text("It disappears from the quick panel and the action menu. This can't be undone.") }
     }
 }
 
@@ -270,7 +278,7 @@ struct ContextSettingsView: View {
                         Button("Edit") { editing = p }.controlSize(.small)
                     }
                 }
-                Button { editing = state.addProfile() } label: { Label("Add profile", systemImage: "plus") }
+                Button { editing = ContextProfile() } label: { Label("Add profile", systemImage: "plus") }
             }
 
             KitSection("Defaults", footer: "The profile applies in the main window and the quick panel; you can switch it per run. With the hotkey, Hone also adds the app and window title you were in (for example “Xcode — AppState.swift”), shown as a chip you can remove before running. Profiles, notes, file contents and window titles go only to the provider you selected.") {
@@ -298,7 +306,9 @@ struct ContextSettingsView: View {
                     OptionRow(label: "Matching notes") {
                         HStack(spacing: Theme.Space.tight) {
                             Text("More").font(.caption)
-                            KitSlider(value: $state.obsidianMinScore, range: 0.5...2).frame(width: 220)
+                            KitSlider(label: "Matching notes", value: $state.obsidianMinScore, range: 0.5...2,
+                                      valueLabel: Obsidian.matchingLabel(minScore: state.obsidianMinScore))
+                                .frame(width: 220)
                             Text("Fewer").font(.caption)
                         }
                     }
@@ -311,8 +321,8 @@ struct ContextSettingsView: View {
             if case .success(let url) = result { state.obsidianVault = url.path }
         }
         .sheet(item: $editing) { p in
-            ProfileEditor(profile: p) { updated in
-                state.updateProfile(updated)
+            ProfileEditor(profile: p, isNew: !state.contextProfiles.contains { $0.id == p.id }) { updated in
+                state.saveProfile(updated)
                 editing = nil
             } onDelete: {
                 state.deleteProfile(p)
@@ -324,8 +334,11 @@ struct ContextSettingsView: View {
 
 struct ProfileEditor: View {
     @State var profile: ContextProfile
+    let isNew: Bool
     let onSave: (ContextProfile) -> Void
     let onDelete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingDelete = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -338,12 +351,14 @@ struct ProfileEditor: View {
                 .padding(6)
                 .frame(minHeight: 160)
                 .block()
+                .accessibilityLabel("What should Improve Prompt know?")
             Text("Example: “I'm a Swift developer. Main project: Hone, a macOS SwiftUI app built with SwiftPM; tests use XCTest via swift test. Prompts are mostly for Claude Code.”")
                 .font(.caption).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Delete", role: .destructive, action: onDelete)
+                if !isNew { Button("Delete…", role: .destructive) { confirmingDelete = true } }
                 Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") { onSave(profile) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -352,6 +367,9 @@ struct ProfileEditor: View {
         .padding(20)
         .frame(width: 520)
         .background(GlassGround())
+        .confirmationDialog("Delete “\(profile.name)”?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive, action: onDelete)
+        } message: { Text("Runs that use it fall back to no profile. This can't be undone.") }
     }
 }
 
