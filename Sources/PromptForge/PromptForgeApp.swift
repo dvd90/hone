@@ -36,7 +36,7 @@ struct PromptForgeApp: App {
         }
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") { NSWorkspace.shared.open(latestRelease) }
+                Button("Check for Updates…") { state.checkForUpdatesNow() }
             }
             CommandGroup(replacing: .newItem) {
                 Button("New") { state.reset() }.keyboardShortcut("n")
@@ -66,10 +66,6 @@ struct PromptForgeApp: App {
     }
 }
 
-/// The latest release page, which carries the one-line update command (scripts/update.sh). Opened in the
-/// browser: the app itself makes no network call to check for updates.
-private let latestRelease = URL(string: "https://github.com/dvd90/hone/releases/latest")!
-
 /// Always rendered, so it's a reliable place to capture `openWindow` for use outside SwiftUI.
 struct MenuBarLabel: View {
     @EnvironmentObject var state: AppState
@@ -94,7 +90,12 @@ struct MenuBarContent: View {
         Text("Provider: \(state.providerSettings.kind.shortLabel)")
         Button("Open Hone") { state.showMainWindow() }
         SettingsLink { Text("Settings…") }
-        Button("Check for Updates…") { NSWorkspace.shared.open(latestRelease) }
+        if let version = state.availableUpdate {
+            Button(state.isUpdating ? "Updating…" : "Update to Hone \(version)") { state.installUpdate() }
+                .disabled(state.isUpdating)
+        } else {
+            Button("Check for Updates…") { state.checkForUpdatesNow() }
+        }
         Divider()
         Button("Quit Hone") { NSApp.terminate(nil) }
     }

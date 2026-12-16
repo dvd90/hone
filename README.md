@@ -54,7 +54,9 @@ The current release is 1.2.0 (`Hone-1.2.0.dmg`). It is ad-hoc signed, not notari
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/dvd90/hone/main/scripts/update.sh)
 ```
-It downloads the latest release, replaces `/Applications/Hone.app` and relaunches it; settings, API keys and history carry over. A download made this way needs no `xattr` step. **Hone → Check for Updates…** (also in the menu bar) opens the latest release page. With an ad-hoc-signed build, macOS may forget the Accessibility permission after an update: if Replace stops pasting, turn Hone off and on again in **System Settings → Privacy & Security → Accessibility**.
+It downloads the latest release, replaces `/Applications/Hone.app` and relaunches it; settings, API keys and history carry over. A download made this way needs no `xattr` step.
+
+From 1.2.0, Hone checks for a new release once a day. When one exists, an **Update to …** button appears in the toolbar and the menu bar, and one click runs the same steps. **Hone → Check for Updates…** checks right away, and **Settings → Updates** turns the daily check off. With an ad-hoc-signed build, macOS may forget the Accessibility permission after an update: if Replace stops pasting, turn Hone off and on again in **System Settings → Privacy & Security → Accessibility**.
 
 ### Option B: build from source
 Requires Xcode or the Xcode Command Line Tools (Swift 5.10+). Full Xcode also compiles the accent-color asset; with only the Command Line Tools the app uses your system accent color.
@@ -333,7 +335,7 @@ gh release create v1.2.0 build/Hone-1.2.0.dmg build/Hone.dmg --title "Hone 1.2.0
 
 ## Privacy & security
 
-- No servers, accounts or analytics. The app talks only to the provider you select (or runs its local CLI).
+- No servers, accounts or analytics. The app talks only to the provider you select (or runs its local CLI), plus a once-a-day request to GitHub for the latest release version, which sends nothing about you or your text. Turn it off in **Settings → Updates**.
 - API keys are stored in the macOS **Keychain**, never in plain text.
 - Selected text is wrapped in delimiters and labelled as content, which hardens the actions against prompt injection. Context (profiles, notes, files, window titles, Obsidian notes) is delimited the same way, and its closing tags are escaped so a file can't break out of its block.
 - Context goes only to the provider you chose. Turn off the window-title capture in **Settings → Context**, and remove any chip before running. Obsidian notes are off until you choose a vault.

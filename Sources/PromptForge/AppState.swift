@@ -42,6 +42,11 @@ final class AppState: ObservableObject {
     @Published var contextProfileID: UUID? { didSet { defaults.set(contextProfileID?.uuidString, forKey: "contextProfileID") } }
     /// Whether the hotkey adds the app and window title the user came from.
     @Published var includeSourceApp: Bool { didSet { defaults.set(includeSourceApp, forKey: "includeSourceApp") } }
+    /// Daily update check (Updates.swift). `availableUpdate` is a newer release's version, shown in the toolbar
+    /// and menu bar; `isUpdating` is true while scripts/update.sh runs.
+    @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
+    @Published var availableUpdate: String?
+    @Published var isUpdating = false
     /// The Obsidian vault folder Improve Prompt may take notes from; empty = off.
     @Published var obsidianVault: String { didSet { defaults.set(obsidianVault, forKey: "obsidianVault") } }
     /// Share of the draft's distinctive words an unlinked note must cover (a title match adds a bonus); lower adds more notes.
@@ -78,6 +83,7 @@ final class AppState: ObservableObject {
         contextProfiles = Self.loadJSON("contextProfiles.v1", from: defaults) ?? []
         contextProfileID = defaults.string(forKey: "contextProfileID").flatMap(UUID.init(uuidString:))
         includeSourceApp = defaults.object(forKey: "includeSourceApp") as? Bool ?? true
+        checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         obsidianVault = defaults.string(forKey: "obsidianVault") ?? ""
         obsidianMinScore = defaults.object(forKey: "obsidianMinScore") as? Double ?? Self.defaultMinScore
         history = HistoryStore.load(from: historyURL)
@@ -356,6 +362,21 @@ final class AppState: ObservableObject {
         currentID = recordHistory(action: action, draft: draft, raw: raw, conversation: conversation, id: currentID)
         // Errors are announced by the view that shows them; success has nothing to look at until it's read out.
         AccessibilityNotification.Announcement(ActionEngine.doneAnnouncement(action: action, raw: raw)).post()
+    }
+
+    // MARK: Updates
+
+    /// Asks GitHub for the latest release and sets `availableUpdate`. Without `force` it runs only when the
+    /// check is on and a day has passed since the last one. Returns the latest version, or nil if it didn't ask.
+    @discardableResult
+    func checkForUpdate(force: Bool = false, current: String = Updates.currentVersion,
+                        session: URLSession = .shared, now: Date = Date()) async throws -> String? {
+        guard force || (checkForUpdates && Updates.isDue(lastCheck: defaults.object(forKey: "lastUpdateCheck") as? Date, now: now))
+        else { return nil }
+        let latest = try await Updates.latestVersion(session: session)
+        defaults.set(now, forKey: "lastUpdateCheck")
+        availableUpdate = Updates.isNewer(latest, than: current) ? latest : nil
+        return latest
     }
 
     // MARK: Persistence helpers

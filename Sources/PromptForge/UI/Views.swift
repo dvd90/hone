@@ -24,6 +24,16 @@ struct ContentView: View {
             .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .toolbar {
+            if let version = state.availableUpdate {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { state.installUpdate() } label: {
+                        Label(state.isUpdating ? "Updating…" : "Update to \(version)", systemImage: "arrow.down.circle")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .disabled(state.isUpdating)
+                    .help("Hone \(version) is available. Installs it and relaunches; settings, keys and history carry over.")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { state.reset() } label: { Label("New", systemImage: "square.and.pencil") }
                     .help("New (⌘N)")

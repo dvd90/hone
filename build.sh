@@ -15,6 +15,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/PromptForge"
 cp Info.plist "$APP/Contents/Info.plist"
 [ -f AppIcon.icns ] && cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp scripts/update.sh "$APP/Contents/Resources/update.sh"   # run by the in-app Update button
 # Accent color and app icon assets (need full Xcode for actool; without it the app falls back to the
 # system accent and the AppIcon.icns copied above).
 if xcrun --find actool >/dev/null 2>&1; then

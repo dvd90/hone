@@ -9,6 +9,7 @@ struct SettingsView: View {
             ActionsSettingsView().tabItem { Label("Actions", systemImage: "square.grid.2x2") }
             ContextSettingsView().tabItem { Label("Context", systemImage: "person.text.rectangle") }
             ShortcutSettingsView().tabItem { Label("Shortcut", systemImage: "keyboard") }
+            UpdateSettingsView().tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
         .frame(width: 600, height: 520)
         .buttonStyle(.kit)
@@ -412,5 +413,30 @@ struct ShortcutSettingsView: View {
             }
         }
         .onReceive(timer) { _ in trusted = SelectionBridge.isTrusted }
+    }
+}
+
+// MARK: - Updates
+
+struct UpdateSettingsView: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        KitForm {
+            KitSection("Updates", footer: "Once a day Hone asks GitHub for the latest release. The request sends nothing about you or your text. When a newer version exists, an Update button appears in the toolbar and the menu bar.") {
+                Toggle("Check for updates automatically", isOn: $state.checkForUpdates)
+                HStack {
+                    Text("Hone \(Updates.currentVersion)")
+                    Spacer()
+                    if let version = state.availableUpdate {
+                        Button(state.isUpdating ? "Updating…" : "Update to \(version)") { state.installUpdate() }
+                            .buttonStyle(.kitProminent)
+                            .disabled(state.isUpdating)
+                    } else {
+                        Button("Check Now") { state.checkForUpdatesNow() }
+                    }
+                }
+            }
+        }
     }
 }
