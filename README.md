@@ -42,13 +42,13 @@ Hone is open source under the [MIT License](LICENSE) at [github.com/dvd90/hone](
 ### Option A: DMG installer (recommended)
 1. Download `Hone-<version>.dmg` from the repo's **[Releases](../../releases)** page.
 2. Open it and drag **Hone** into **Applications**.
-3. Open it. A notarized release (Developer ID signed) opens after the usual confirmation. An ad-hoc-signed build, including 1.1.0 and 1.0.0, is blocked on first launch; clear it once:
+3. Open it. A notarized release (Developer ID signed) opens after the usual confirmation. An ad-hoc-signed build, including 1.2.0, 1.1.0 and 1.0.0, is blocked on first launch; clear it once:
    ```bash
    xattr -dr com.apple.quarantine "/Applications/Hone.app"
    ```
    or open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
 
-The current release is 1.1.0 (`Hone-1.1.0.dmg`). It is ad-hoc signed, not notarized, so it needs the step above.
+The current release is 1.2.0 (`Hone-1.2.0.dmg`). It is ad-hoc signed, not notarized, so it needs the step above.
 
 ### Option B: build from source
 Requires Xcode or the Xcode Command Line Tools (Swift 5.10+). Full Xcode also compiles the accent-color asset; with only the Command Line Tools the app uses your system accent color.
